@@ -12,7 +12,7 @@
 
 | 순서 | 섹션 | 내용 |
 |---|---|---|
-| 1 | [구조 설계](#구조-설계) | Redis가 빠른 이유, 파일 구성, 자료구조 3개가 각각 맡은 일 |
+| 1 | [구조 설계](#구조-설계) | Redis가 무엇이고 이 과제가 어디를 만드는지, 자료구조 3개가 맡은 일, 파일 구성 |
 | 2 | [실행과 확인 흐름](#실행과-확인-흐름) | 레포 받기부터 LRU, TTL, 에러까지 따라 하는 8단계 (실제 출력 포함) |
 | 3 | [과제 요구사항 대응](#과제-요구사항-대응) | 과제 문서의 요구마다 어디에 구현했고 어디서 확인하는지 |
 
@@ -31,11 +31,19 @@
 | B. 저장소 | String 명령어 6개, maxmemory + LRU 제거, EXPIRE/TTL | `mini_redis/store.py` | ✅ |
 | C. CLI | `mini-redis>` 프롬프트, 따옴표 파싱, Redis 스타일 출력, 에러 4종 | `mini_redis/cli.py`, `main.py` | ✅ |
 | D. 테스트 | 요구사항과 엣지 케이스 27개 | `tests/test_mini_redis.py` | ✅ 27개 통과 |
-| E. 문서 | 개념 정리, 평가 항목 정리, 그림 22장 | `docs/` | ✅ |
+| E. 문서 | 개념 정리, 평가 항목 정리, 그림 18장 | `docs/` | ✅ |
 
 ---
 
 ## 구조 설계
+
+### Redis는 무엇이고, 이 과제는 어디를 만드나
+
+![Redis 큰 그림](docs/images/redis_big_picture.svg)
+
+- **Redis** = 메모리에 키-값을 두고, **여러 서버가 같이 쓰는** 저장소입니다. 원본은 보통 DB에 두고, 자주 쓰는 값을 복사해 둡니다.
+- 서버는 Redis 메모리를 직접 보지 않고, `GET user:1` 같은 **명령을 보내 값의 복사본을 받습니다.** 내 프로그램 메모리보다는 느리지만(네트워크 왕복), DB보다는 훨씬 빠릅니다.
+- **이 과제(Mini Redis)는 Redis의 안쪽**, 즉 명령을 받아 메모리 속 자료구조로 처리하는 부분을 만듭니다. 네트워크 대신 키보드 입력(CLI)을 씁니다.
 
 ### 컨셉: Redis가 빠른 이유 = 메모리 + 알맞은 자료구조
 
@@ -50,11 +58,13 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 
 > **O(1)** = 데이터가 10개든 100만 개든 걸리는 시간이 거의 같다. **O(n)** = 데이터가 많을수록 그만큼 오래 걸린다.
 
-### 전체 구조
+메모리는 작아서 언젠가 꽉 차고(→ **LRU**: 가장 오래 안 쓴 것부터 지우기), 어떤 값은 수명이 있습니다(→ **TTL**: 정한 시간이 지나면 지우기). 그래서 리스트와 힙이 필요합니다.
+
+![LRU와 TTL은 왜 필요한가](docs/images/why_lru_ttl.svg)
+
+### 파일 구성
 
 입력 한 줄은 **cli.py가 나누고 → store.py가 규칙대로 처리하고 → 자료구조 3개에 저장**됩니다.
-
-![전체 구조](docs/images/architecture.svg)
 
 | 파일 | 하는 일 | 핵심 |
 |---|---|---|
@@ -85,7 +95,7 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 |---|---|---|---|
 | 이중 연결 리스트 | `insert_front`, `insert_back`, `remove_front`, `remove_back`, `remove_node`, `move_to_front` | ① LRU 순서 (앞 = 최근) ② 해시맵 버킷 체인 | [보기](docs/concepts.md#2-이중-연결-리스트) |
 | 해시맵 | `put`, `get`, `remove`, `contains`, `keys`, `size` | 키 → Record | [보기](docs/concepts.md#1-해시맵) |
-| 최소 힙 | `push`, `pop`, `peek`, `size`, `_heapify_up`, `_heapify_down` | (만료 시각, 키) 중 가장 빠른 것 찾기 | [보기](docs/concepts.md#4-최소-힙) |
+| 최소 힙 | `push`, `pop`, `peek`, `size`, `_heapify_up`, `_heapify_down` | (만료 시각, 키) 중 가장 빠른 것 찾기 | [보기](docs/concepts.md#5-최소-힙) |
 
 ### 직접 정한 것 (과제가 열어 둔 부분)
 
@@ -95,7 +105,7 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 | EXISTS, TTL, EXPIRE는 LRU 순서를 바꾸지 않음 | 과제가 "SET, GET 성공 시"에만 갱신하라고 함 |
 | TTL은 남은 초의 **소수점을 버림** | 과제 예시처럼 `EXPIRE 3` 직후 `TTL`이 `2` |
 | 만료 키는 **키를 다루는 명령어와 DBSIZE, KEYS, INFO 앞에서** 힙 맨 위부터 정리 (SET은 OOM 검사 다음, CONFIG SET은 정리 안 함) | DBSIZE, KEYS, INFO도 만료된 키를 세지 않도록 |
-| 힙에서는 바로 지우지 않고 꺼낼 때 버림 (lazy deletion) | 힙 가운데 항목 찾기는 O(n). 과제에서 허용한 방식 ([설명](docs/concepts.md#5-ttl-만료-관리)) |
+| 힙에서는 바로 지우지 않고 꺼낼 때 버림 (lazy deletion) | 힙 가운데 항목 찾기는 O(n). 과제에서 허용한 방식 ([설명](docs/concepts.md#6-ttl-만료-관리)) |
 | maxmemory를 줄여도 그 자리에서 지우지 않음 | 과제 규칙이 "SET 이후" 초과 시 제거. 다음 SET 때 맞춰짐 |
 | 값에 공백이 있으면 큰따옴표: `SET msg "hello world"` | 과제 최소 요구(공백 없는 값 / 따옴표 값) 둘 다 지원. 따옴표가 안 닫히면 에러 |
 | `INFO`와 `INFO memory` 모두 메모리 정보 출력 | 메모리 항목만 구현했기 때문 |
@@ -142,8 +152,6 @@ python3 -m unittest -v
 ```
 
 **결과**: 마지막에 `Ran 27 tests` 와 `OK`
-
-![테스트 실행 결과](docs/images/tests.svg)
 
 | 테스트 묶음 | 확인하는 것 |
 |---|---|
@@ -276,7 +284,7 @@ evicted_keys:1
 | 키 하나가 maxmemory보다 큼 (3 + 29 = 32 > 30) | 다른 키를 지우지 않고 **저장 자체를 거부** (OOM) |
 | `maxmemory 0` | 무제한 |
 
-SET 한 번이 지나가는 전체 흐름은 [docs/concepts.md의 SET 흐름도](docs/concepts.md#3-lru--해시맵--이중-연결-리스트)에 있습니다.
+SET 한 번이 지나가는 전체 흐름은 [docs/concepts.md의 SET 흐름도](docs/concepts.md#4-lru--해시맵--이중-연결-리스트)에 있습니다.
 
 ### 6단계. TTL (만료 시간)
 
@@ -303,9 +311,9 @@ mini-redis> TTL user:2
 
 `EXPIRE 3` 직후 TTL이 `2`인 이유: 입력하는 사이 아주 조금 시간이 지나 2.9xx초가 남았고, 소수점을 버리기 때문입니다.
 
-과제 결과 예시(5단계 + 6단계)를 한 번에 이어서 실행한 화면입니다.
+만료된 키는 3초가 되는 순간이 아니라 **다음 명령(여기서는 GET)이 들어올 때** 지워집니다. 크론처럼 주기적으로 도는 것이 아닙니다.
 
-![과제 예시 전체 실행 화면](docs/images/demo_example.svg)
+![언제 지워지나](docs/images/expire_timeline.svg)
 
 **TTL 규칙 더 보기** (새로 실행해서 입력)
 
@@ -373,7 +381,6 @@ mini-redis> SET a "no end
 | `ERR unsupported CONFIG parameter: ...` (추가) | `CONFIG SET timeout 5`처럼 maxmemory가 아닌 설정 (CONFIG SET maxmemory만 구현) |
 | `CONFIG GET maxmemory`, `INFO stats` | 인자 개수 에러로 처리됨 (CONFIG는 SET maxmemory, INFO는 memory만 구현) |
 
-![에러 처리 실행 화면](docs/images/demo_errors.svg)
 
 ### 8단계. 종료
 
