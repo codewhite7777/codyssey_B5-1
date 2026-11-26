@@ -1,0 +1,10 @@
+mini-redis> (error) ERR unknown command 'HELLO'
+mini-redis> (error) ERR wrong number of arguments for 'GET' command
+mini-redis> (error) ERR wrong number of arguments for 'SET' command
+mini-redis> (error) ERR value is not an integer or out of range
+mini-redis> (error) ERR value is not an integer or out of range
+mini-redis> (error) ERR value is not an integer or out of range
+mini-redis> OK
+mini-redis> (error) OOM command not allowed when used_memory > 'maxmemory'
+mini-redis> (error) ERR unbalanced quotes in request
+mini-redis> 

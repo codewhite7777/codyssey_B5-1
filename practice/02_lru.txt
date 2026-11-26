@@ -1,0 +1,14 @@
+CONFIG SET maxmemory 30
+SET user:1 "Alice"
+SET user:2 "Bob"
+SET user:3 "Charlie"
+GET user:1
+INFO memory
+KEYS
+GET user:2
+SET user:4 "Dan"
+KEYS
+INFO memory
+SET big 12345678901234567890123456789
+CONFIG SET maxmemory 0
+INFO memory

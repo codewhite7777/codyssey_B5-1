@@ -1,0 +1,9 @@
+HELLO
+GET
+SET onlykey
+CONFIG SET maxmemory abc
+CONFIG SET maxmemory -5
+EXPIRE a soon
+CONFIG SET maxmemory 5
+SET key toolong
+SET a "no end

@@ -1,0 +1,16 @@
+mini-redis> OK
+mini-redis> OK
+mini-redis> "Alice"
+mini-redis> "hello world"
+mini-redis> (nil)
+mini-redis> (integer) 1
+mini-redis> (integer) 0
+mini-redis> (integer) 2
+mini-redis> 1. "msg"
+2. "user:1"
+mini-redis> (integer) 1
+mini-redis> (integer) 0
+mini-redis> (integer) 1
+mini-redis> (integer) 1
+mini-redis> (empty array)
+mini-redis> 

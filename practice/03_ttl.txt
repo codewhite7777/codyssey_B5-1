@@ -1,0 +1,10 @@
+SET a 1
+TTL a
+TTL nope
+EXPIRE nope 10
+EXPIRE a 100
+TTL a
+SET a 2
+TTL a
+EXPIRE a 0
+EXISTS a

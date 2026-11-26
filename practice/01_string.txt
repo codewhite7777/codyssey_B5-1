@@ -1,0 +1,14 @@
+SET user:1 "Alice"
+SET msg "hello world"
+GET user:1
+GET msg
+GET nope
+EXISTS user:1
+EXISTS nope
+DBSIZE
+KEYS
+DEL user:1
+DEL user:1
+DBSIZE
+DEL msg
+KEYS

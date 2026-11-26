@@ -1,0 +1,23 @@
+mini-redis> OK
+mini-redis> OK
+mini-redis> OK
+mini-redis> OK
+mini-redis> (nil)
+mini-redis> used_memory:22
+maxmemory:30
+evicted_keys:1
+mini-redis> 1. "user:2"
+2. "user:3"
+mini-redis> "Bob"
+mini-redis> OK
+mini-redis> 1. "user:2"
+2. "user:4"
+mini-redis> used_memory:18
+maxmemory:30
+evicted_keys:2
+mini-redis> (error) OOM command not allowed when used_memory > 'maxmemory'
+mini-redis> OK
+mini-redis> used_memory:18
+maxmemory:0
+evicted_keys:2
+mini-redis> 

@@ -1,0 +1,11 @@
+mini-redis> OK
+mini-redis> (integer) -1
+mini-redis> (integer) -2
+mini-redis> (integer) 0
+mini-redis> (integer) 1
+mini-redis> (integer) 99
+mini-redis> OK
+mini-redis> (integer) -1
+mini-redis> (integer) 1
+mini-redis> (integer) 0
+mini-redis> 

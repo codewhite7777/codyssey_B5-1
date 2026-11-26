@@ -6,26 +6,27 @@
 
 | 항목 | 묻는 것 | 보여줄 것 |
 |---|---|---|
-| 1 | 명령어 6개, LRU 자동 제거, INFO memory, TTL, 에러가 규칙대로 동작하는가 | README 4~7단계 시연 + 테스트 27개 |
-| 2 | 이중 연결 리스트 O(1), 해시 함수, 체이닝, 0.75 → 2배 확장 | 그림 + 코드 위치 |
-| 3 | 해시맵 + 리스트 = LRU, O(1) LRU 원리, 힙 = TTL, eviction 흐름, GET 흐름 | 흐름 그림 |
+| 1 | 명령어 6개, LRU 자동 제거, INFO memory, TTL, 에러가 규칙대로 동작하는가 | 따라 치기 2~5단계 시연 + `diff` + 테스트 27개 |
+| 2 | 이중 연결 리스트 O(1), 해시 함수, 체이닝, 0.75 → 2배 확장 | 그림 + 코드 위치 + 안에서 보기 (2, 3단계) |
+| 3 | 해시맵 + 리스트 = LRU, O(1) LRU 원리, 힙 = TTL, eviction 흐름, GET 흐름 | 흐름 그림 + 안에서 보기 (3, 4단계) |
 | 4 | LFU로 바꾸면, 10만 건 병목, 오버헤드 포함 메모리 모델 | 측정값 + 그림 |
 
 ---
 
 ## 평가 진행 순서 (시연)
 
-README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼저 보여주고, [실행과 확인 흐름](../README.md#실행과-확인-흐름) 1~8단계를 따라 하면서 아래 질문에 답합니다.
+README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼저 보여주고, [walkthrough.md](walkthrough.md)를 0단계부터 따라 치면서 아래 질문에 답합니다. 단계마다 **치기 → 체크 → 안에서 보기**가 있어서, 결과(항목 1)와 안쪽 원리(항목 2, 3)를 같은 자리에서 보여줄 수 있습니다.
 
 | 순서 | 할 것 | 답하는 항목 |
 |---|---|---|
 | 1 | README **구조 설계** 그림 2장: Redis는 무엇이고 이 과제는 어디를 만드나, LRU와 TTL은 왜 필요한가 | 항목 2, 3 |
-| 2 | 흐름 **2단계** `python3 -m unittest -v` → 27개 OK | 항목 1 |
-| 3 | 흐름 **4단계** String 명령어 6개 | 항목 1 |
-| 4 | 흐름 **5단계** 과제 예시로 LRU 제거, `INFO memory` 22 / 30 / 1 | 항목 1, 3 |
-| 5 | 흐름 **6단계** EXPIRE 3 → 3초 기다리기 → `(nil)`, `-2` | 항목 1, 3 |
-| 6 | 흐름 **7단계** 에러 4종 | 항목 1 |
-| 7 | 이 문서의 항목 2~4 질문에 그림을 보여주며 답변 | 항목 2~4 |
+| 2 | [따라 치기 0단계](walkthrough.md#0단계-준비): `python3 -m unittest -v` → 27개 OK | 항목 1 |
+| 3 | [2단계](walkthrough.md#2단계-string-명령어--해시맵-안에서-보기): String 명령어 6개 → 안에서 보기로 해시 칸 번호, 충돌, 8칸 → 16칸 확장 | 항목 1, 2 |
+| 4 | [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기): 과제 예시 22 / 30 / 1, GET 후 user:3이 지워지는 것 → 안에서 보기로 LRU 리스트 순서 | 항목 1, 3 |
+| 5 | [4단계](walkthrough.md#4단계-ttl--힙-안에서-보기): TTL 규칙, 3초 만료 → 안에서 보기로 힙 맨 위, 낡은 알림 | 항목 1, 3 |
+| 6 | [5단계](walkthrough.md#5단계-에러-처리): 에러 4종 | 항목 1 |
+| 7 | [6단계](walkthrough.md#6단계-한-번에-전부-확인): practice 4개 `diff` 모두 통과 | 항목 1 |
+| 8 | 이 문서의 항목 2~4 질문에 그림을 보여주며 답변 | 항목 2~4 |
 
 ---
 
@@ -33,18 +34,18 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 
 | 평가 질문 | 상태 | 보여줄 곳 |
 |---|---|---|
-| String 타입 기본 동작: SET, GET, DEL, EXISTS, DBSIZE, KEYS가 모두 정상 동작하는가? | ✅ | [README 4단계](../README.md#4단계-string-명령어-6개), 테스트 `TestStringCommands` |
-| LRU 자동 제거: maxmemory 설정 후 초과 시 가장 오래된 키가 자동 제거되는가? | ✅ | [README 5단계](../README.md#5단계-메모리-제한과-lru-자동-제거) (과제 예시 + GET으로 순서가 바뀌는 예) |
-| 메모리 정보: INFO memory의 used_memory / maxmemory / evicted_keys가 규칙대로인가? | ✅ 22 / 30 / 1 | [README 5단계](../README.md#5단계-메모리-제한과-lru-자동-제거), `test_assignment_example` |
-| TTL 관리: EXPIRE/TTL 규칙이 동작하고 만료된 키가 제거되는가? | ✅ | [README 6단계](../README.md#6단계-ttl-만료-시간), 테스트 `TestTTL` 8개 |
-| 에러 처리: 잘못된 명령 / 인자 / 정수 / OOM이 표준 형식인가? | ✅ 4종 + 따옴표 | [README 7단계](../README.md#7단계-에러-처리), `test_error_messages` |
+| String 타입 기본 동작: SET, GET, DEL, EXISTS, DBSIZE, KEYS가 모두 정상 동작하는가? | ✅ | 따라 치기 [2단계](walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) (`practice/01_string`), 테스트 `TestStringCommands` |
+| LRU 자동 제거: maxmemory 설정 후 초과 시 가장 오래된 키가 자동 제거되는가? | ✅ | 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) (`practice/02_lru`: 과제 예시 + GET으로 순서가 바뀌는 예) |
+| 메모리 정보: INFO memory의 used_memory / maxmemory / evicted_keys가 규칙대로인가? | ✅ 22 / 30 / 1 | 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기), `test_assignment_example` |
+| TTL 관리: EXPIRE/TTL 규칙이 동작하고 만료된 키가 제거되는가? | ✅ | 따라 치기 [4단계](walkthrough.md#4단계-ttl--힙-안에서-보기) (`practice/03_ttl` + 3초 직접), 테스트 `TestTTL` 8개 |
+| 에러 처리: 잘못된 명령 / 인자 / 정수 / OOM이 표준 형식인가? | ✅ 4종 + 따옴표 | 따라 치기 [5단계](walkthrough.md#5단계-에러-처리) (`practice/04_errors`), `test_error_messages` |
 
-실행 화면은 README 4~7단계에 **실제 출력 그대로** 텍스트로 있습니다. "만료된 키가 적절히 제거되는가"는 **언제** 지워지는지가 핵심이라 아래 그림으로 설명합니다.
+실행 화면은 walkthrough 2~5단계에 **실제 출력 그대로** 있고, `practice/`의 기대 결과와 `diff`로 바로 비교할 수 있습니다. "만료된 키가 적절히 제거되는가"는 **언제** 지워지는지가 핵심이라 아래 그림으로 설명합니다.
 
 ![언제 지워지나](images/expire_timeline.svg)
 
 **말하기**
-> "과제 결과 예시를 그대로 넣으면 user:1이 제거되고 INFO memory가 22, 30, 1로 나옵니다. 거기에 더해 GET으로 user:1을 읽은 뒤 SET하면 이번에는 user:2가 지워지는 것도 보여드리겠습니다. 3초 TTL처럼 기다려야 하는 것은 테스트에서 가짜 시계로 확인했고, 테스트 27개가 모두 통과합니다."
+> "과제 결과 예시를 그대로 넣으면 user:1이 제거되고 INFO memory가 22, 30, 1로 나옵니다. 이어서 GET으로 user:2를 읽은 뒤 SET하면, 더 오래된 user:2가 아니라 user:3이 지워지는 것도 보여드리겠습니다. 3초 TTL처럼 기다려야 하는 것은 테스트에서 가짜 시계로 확인했고, 테스트 27개가 모두 통과합니다."
 
 ---
 
@@ -53,6 +54,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 ### Q. 이중 연결 리스트의 노드 구조와 핵심 메서드가 O(1)인 이유는?
 
 **보여줄 곳**: [`doubly_linked_list.py`](../mini_redis/doubly_linked_list.py) `Node`, `_link_after`, `_unlink`
+
+**직접 확인**: 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) 안에서 보기 (`list(db._lru)`가 GET 후 바뀌는 것)
 
 ![이중 연결 리스트](images/doubly_linked_list.svg)
 
@@ -70,6 +73,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 ### Q. 직접 설계한 해시 함수는 어떤 입력을 받아 어떤 과정으로 인덱스를 만드나?
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `hash_string`, `_index`
+
+**직접 확인**: 따라 치기 [2단계](walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) 안에서 보기 (`hash_string('user:1') % 8` → `2`)
 
 ![해시 함수](images/hash_function.svg)
 
@@ -94,6 +99,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `_insert_new`, `_find_node`, `remove`
 
+**직접 확인**: 따라 치기 [2단계](walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) 안에서 보기 (`user:1`, `user:9` → 둘 다 2번 칸, 줄에 둘 다)
+
 ![충돌과 체이닝](images/collision.svg)
 
 버킷 안의 실제 구조 (칸 → 노드 → Entry{key, value}):
@@ -114,6 +121,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `put`, `_resize`
 
+**직접 확인**: 따라 치기 [2단계](walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) 안에서 보기 (키 6개: 8칸 → 7번째: 16칸)
+
 ![버킷 2배 확장](images/hash_resize.svg)
 
 | 순서 | 하는 일 |
@@ -133,6 +142,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 ### Q. LRU에서 해시맵과 이중 연결 리스트의 역할, 왜 둘 다 필요한가?
 
 **보여줄 곳**: [`store.py`](../mini_redis/store.py) `Record`, `MiniRedis.__init__`
+
+**직접 확인**: 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) 안에서 보기 (`db._data.get('user:2').lru_node`)
 
 ![LRU 구조](images/lru_structure.svg)
 
@@ -160,6 +171,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 
 **보여줄 곳**: [`min_heap.py`](../mini_redis/min_heap.py), [`store.py`](../mini_redis/store.py) `_remove_expired_keys`
 
+**직접 확인**: 따라 치기 [4단계](walkthrough.md#4단계-ttl--힙-안에서-보기) 안에서 보기 (30, 10, 20초로 걸어도 맨 위는 10초짜리 `b`)
+
 ![최소 힙](images/min_heap.svg)
 
 **말하기**
@@ -177,6 +190,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 ### Q. 메모리 초과 시 eviction 흐름을 단계별로? (used_memory 산정/갱신, LRU 제거, evicted_keys 증가)
 
 **보여줄 곳**: [`store.py`](../mini_redis/store.py) `set`, `_evict_until_fit`, `_delete`
+
+**직접 확인**: 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) (`22 / 30 / 1` → GET 후 `18 / 30 / 2`)
 
 ![SET 흐름](images/set_flow.svg)
 
@@ -198,6 +213,8 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 ### Q. GET 명령어 전체 흐름을 순서대로? (TTL 확인 → 삭제 여부 → 값 반환 → LRU 갱신 조건)
 
 **보여줄 곳**: [`store.py`](../mini_redis/store.py) `get`, `_get_alive_record`
+
+**직접 확인**: 따라 치기 [3단계](walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) (GET이 LRU를 갱신), [4단계](walkthrough.md#4단계-ttl--힙-안에서-보기) (만료된 키 GET → `(nil)`)
 
 ![GET 흐름](images/get_flow.svg)
 
