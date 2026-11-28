@@ -155,6 +155,10 @@ mini-redis> KEYS
 >>> m.put('user:1', 'Alice'); m.put('user:9', 'Ivy')
 >>> m._index('user:1'), m._index('user:9')
 (2, 2)
+>>> m._buckets[0] is None
+True
+>>> type(m._buckets[2]).__name__
+'DoublyLinkedList'
 >>> [e.key for e in m._buckets[2]]
 ['user:1', 'user:9']
 >>> m.get('user:9')
@@ -162,7 +166,8 @@ mini-redis> KEYS
 ```
 
 - [ ] `user:1`의 해시값을 칸 개수 8로 나눈 나머지 = **2번 칸**
-- [ ] `user:9`도 2번 칸 (충돌) → 2번 칸의 줄에 둘 다 있고, 키를 비교해서 `'Ivy'`를 정확히 찾음
+- [ ] 해시맵의 배열 칸(원소)에는 **안 쓴 칸은 `None`, 쓴 칸은 이중 연결 리스트(`DoublyLinkedList`)**가 들어 있음
+- [ ] `user:9`도 2번 칸 (충돌) → 2번 칸의 리스트에 둘 다 있고, 키를 비교해서 `'Ivy'`를 정확히 찾음
 
 ```text
 >>> m2 = HashMap()
