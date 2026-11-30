@@ -43,14 +43,15 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; }
-.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 0;
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 16px 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-h1 { font-size: 26px; margin: 0; line-height: 1.25; text-wrap: balance; }
-.lead { color: var(--sub); margin: 4px 0 0; }
+h1 { font-size: 22px; margin: 0; line-height: 1.25; text-wrap: balance; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 2px; }
+.lead { color: var(--sub); margin: 0; font-size: 14px; }
 code, .mono { font-family: var(--mono); }
 
 /* chapters */
-.chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 10px; }
+.chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
 .chapters button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--paper); color: var(--sub); cursor: pointer; }
 .chapters button[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -59,15 +60,18 @@ code, .mono { font-family: var(--mono); }
 .progress i { display: block; height: 100%; background: var(--cmd); width: 0; transition: width .35s ease; }
 
 /* narration */
-.narr { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 12px 0 14px;
-  display: grid; gap: 6px; }
+.narr { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 10px 0 12px;
+  display: grid; gap: 6px; align-content: start; }
 .narr .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--sub); }
-.narr h2 { font-size: 20px; margin: 0; line-height: 1.35; text-wrap: balance; }
-.narr p { margin: 0; max-width: 78ch; }
+.narr h2 { font-size: 19px; margin: 0; line-height: 1.35; text-wrap: balance; }
+.narr p { margin: 0; }
+.narr .sum { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 2px 20px; }
+@media (max-width: 760px) { .narr .sum { grid-template-columns: minmax(0,1fr); } }
 .narr a { color: var(--cmd); font-weight: 700; }
-.zoom { margin-top: 8px; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px 12px; background: var(--bg); }
+.zoom { position: absolute; z-index: 5; right: 0; bottom: 0; overflow: auto; border: 1.5px solid var(--cmd); border-radius: 12px;
+  padding: 12px 14px 14px; background: var(--paper); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
 .zoom[hidden] { display: none; }
-.zoom .zh { font-size: 12.5px; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
+.zoom .zh { font-size: 13px; font-weight: 700; color: var(--cmd); margin-bottom: 6px; }
 .zoom .zsc { overflow-x: auto; }
 .zoom svg { display: block; width: 100%; min-width: 720px; height: auto; }
 .zoom ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
@@ -102,7 +106,7 @@ code, .mono { font-family: var(--mono); }
 .chip.mem  { color: var(--bad);  background: var(--bad-bg); }
 
 /* stage */
-.stage { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 14px; align-items: start; }
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 14px; align-items: start; }
 @media (max-width: 1000px) { .stage { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .col-term { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .stage { grid-template-columns: minmax(0,1fr); } }
 .col { display: grid; gap: 14px; min-width: 0; }
@@ -116,8 +120,9 @@ code, .mono { font-family: var(--mono); }
 
 /* terminal */
 .term { background: var(--term); color: var(--term-ink); border-radius: 12px; padding: 12px 14px; font-family: var(--mono);
-  font-size: 13px; line-height: 1.6; height: 360px; overflow-y: auto; }
-@media (max-width: 1000px) { .term { height: 190px; } }
+  font-size: 13px; line-height: 1.6; flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.col-term { align-self: stretch; display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 1000px) { .term { flex: none; height: 190px; } }
 .term .ttl { color: var(--term-dim); font-family: var(--font); font-size: 12px; margin-bottom: 6px; }
 .term .e { opacity: .55; }
 .term .e.now { opacity: 1; }
@@ -136,9 +141,10 @@ code, .mono { font-family: var(--mono); }
 .load { font-size: 12.5px; font-weight: 700; color: var(--hash); }
 .load.over { color: var(--bad); }
 .cells { display: grid; gap: 4px; }
-.cell { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px;
+.cell { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px;
   border-radius: 8px; padding: 2px 6px 2px 0; border: 1.5px solid transparent; }
-.cells.small .cell { min-height: 26px; }
+.cells.small { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: repeat(8, auto); grid-auto-flow: column; column-gap: 8px; }
+.cells.small .cell { min-height: 30px; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; }
 .cell .ix { font-family: var(--mono); font-size: 12.5px; color: var(--sub); text-align: center; border-right: 1px solid var(--line); }
 .cell.hot { border-color: var(--hash); background: var(--hash-bg); animation: ring .9s ease-out 1; }
 .cell.miss { border-color: var(--bad); background: var(--bad-bg); animation: ring .9s ease-out 1; }
@@ -194,8 +200,9 @@ code, .mono { font-family: var(--mono); }
 .bar i { display: block; height: 100%; background: var(--hash); width: 0; transition: width .5s ease, background .3s; }
 .bar.over i { background: var(--bad); }
 .meter.hot { animation: ring .9s ease-out 1; }
-.mrow.sz { margin-bottom: 6px; }
-#msz { font-family: var(--mono); font-size: 12.5px; text-align: right; }
+.mrow.sz { display: grid; gap: 1px; margin-bottom: 6px; }
+.mrow > span:first-child { white-space: nowrap; }
+#msz { font-family: var(--mono); font-size: 12.5px; }
 #msz b { color: var(--bad); }
 .meter.over .used { color: var(--bad); }
 
@@ -213,11 +220,11 @@ code, .mono { font-family: var(--mono); }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(161,61,28,.0); } 30% { box-shadow: 0 0 0 6px rgba(127,127,127,.18); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
 
 /* nav */
-.nav { position: sticky; bottom: 0; margin-top: 18px; background: var(--bg); border-top: 1px solid var(--line);
+.nav { position: sticky; bottom: 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line);
   padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
 .nav .in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.nav button { font: inherit; font-weight: 700; border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--line);
+.nav button { font: inherit; font-weight: 700; border-radius: 10px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line);
   background: var(--paper); color: var(--ink); }
 .nav button:disabled { opacity: .35; cursor: default; }
 .nav #next { background: var(--cmd); color: var(--paper); border-color: var(--cmd); padding-inline: 26px; }
@@ -242,12 +249,19 @@ code, .mono { font-family: var(--mono); }
     <div class="meta"><span id="chname"></span><span id="chips"></span></div>
     <h2 id="ntitle"></h2>
     <p id="ntext"></p>
-    <div class="zoom" id="zoom" hidden></div>
   </section>
 
-  <div class="stage">
+  <div class="stage" id="stage">
+    <div class="zoom" id="zoom" hidden></div>
     <div class="col col-term">
       <div class="term" id="term" aria-label="실행한 명령"></div>
+      <section class="panel meter" data-panel="meter" id="meter">
+        <div class="mrow"><span>used_memory</span><b class="used" id="mused"></b></div>
+        <div class="bar" id="mbar"><i></i></div>
+        <div class="mrow sz"><span>이번 변화</span><span id="msz"></span></div>
+        <div class="mrow"><span>evicted_keys (LRU로 지운 수)</span><b id="mev"></b></div>
+        <div class="mrow"><span>지금 시각</span><b id="mclock"></b></div>
+      </section>
     </div>
     <div class="col">
       <section class="panel p-hash" data-panel="hash">
@@ -266,13 +280,6 @@ code, .mono { font-family: var(--mono); }
       <section class="panel p-heap" data-panel="heap" id="pheap">
         <div class="ph"><b>최소 힙 (TTL)</b><span>맨 위 = 가장 빠른 만료</span></div>
         <div id="heap"></div>
-      </section>
-      <section class="panel meter" data-panel="meter" id="meter">
-        <div class="mrow"><span>used_memory</span><b class="used" id="mused"></b></div>
-        <div class="bar" id="mbar"><i></i></div>
-        <div class="mrow sz"><span>이번 변화</span><span id="msz"></span></div>
-        <div class="mrow"><span>evicted_keys (LRU로 지운 수)</span><b id="mev"></b></div>
-        <div class="mrow"><span>지금 시각</span><b id="mclock"></b></div>
       </section>
     </div>
   </div>
@@ -549,10 +556,10 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 6, cap: mainFinal.cap, store: mainFinal.store, b: mainFinal.b, lists: mainFinal.lists, list: mainFinal.list, heap: mainFinal.heap, exp: mainFinal.exp, used: mainFinal.used,
     max: mainFinal.max, ev: mainFinal.ev, clock: mainFinal.clock, term: mainFinal.term, chips: ["hash", "list", "heap", "mem"],
     title: "정리: 명령마다 거치는 길",
-    text: "<b>SET</b>: 해시 함수로 칸 번호 → 칸에 저장 → 리스트 맨 앞 → used_memory 더하기 → 넘으면 리스트 맨 뒤부터 삭제<br>" +
-      "<b>GET</b>: 힙 맨 위부터 만료 정리 → 해시로 찾기 → 있으면 리스트 맨 앞으로 → 값 반환<br>" +
-      "<b>EXPIRE</b>: Record에 만료 시각, 힙에 알림 → 다음 명령이 올 때 정리<br>" +
-      "<a href=\"https://github.com/codewhite7777/codyssey_B5-1/blob/main/docs/walkthrough.md\">레포에서 직접 쳐 보며 확인하기 (walkthrough)</a>" });
+    text: '<span class="sum"><span><b>SET</b>: 해시 함수로 칸 번호 → 칸에 저장 → 리스트 맨 앞 → used_memory 더하기 → 넘으면 리스트 맨 뒤부터 삭제</span>' +
+      "<span><b>GET</b>: 힙 맨 위부터 만료 정리 → 해시로 찾기 → 있으면 리스트 맨 앞으로 → 값 반환</span>" +
+      "<span><b>EXPIRE</b>: Record에 만료 시각, 힙에 알림 → 다음 명령이 올 때 정리</span>" +
+      "<span><a href=\"https://github.com/codewhite7777/codyssey_B5-1/blob/main/docs/walkthrough.md\">레포에서 직접 쳐 보며 확인하기 (walkthrough)</a></span></span>" });
 
   // ---------- rendering ----------
   const $ = (id) => document.getElementById(id);
@@ -571,8 +578,6 @@ code, .mono { font-family: var(--mono); }
     $("chips").innerHTML = s.chips.map((c) => '<span class="chip ' + c + '">' + names[c] + "</span>").join(" ");
     $("ntitle").textContent = s.title;
     $("ntext").innerHTML = s.text;
-    const zb = $("zoom");
-    if (s.zoom) { zb.hidden = false; zb.innerHTML = zoomHTML(s.zoom); } else { zb.hidden = true; zb.innerHTML = ""; }
     $("count").textContent = (idx + 1) + " / " + S.length;
     $("prog").style.width = (idx / (S.length - 1) * 100) + "%";
     $("prev").disabled = idx === 0; $("first").disabled = idx === 0; $("next").disabled = idx === S.length - 1;
@@ -716,9 +721,33 @@ code, .mono { font-family: var(--mono); }
     idx = Math.max(0, Math.min(S.length - 1, i));
     const s = S[idx], p = shown === null ? null : S[shown];
     const before = reduce || p === null ? null : capture();
-    renderChapters(s); renderNarr(s); renderTerm(s); renderHash(s, p); renderList(s, p); renderHeap(s, p); renderMeter(s);
+    renderChapters(s); renderNarr(s); renderTerm(s); renderHash(s, p); renderList(s, p); renderHeap(s, p); renderMeter(s); renderZoom(s);
     if (before) flip(before);
     shown = idx;
+  }
+
+  // 확대 그림: 터미널은 보이게 두고, 해시맵 패널 자리부터 무대 끝까지 덮는다 (무대 높이는 그대로)
+  function renderZoom(s) {
+    const zb = $("zoom");
+    if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
+    const hp = document.querySelector(".p-hash");
+    zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
+    zb.hidden = false; zb.innerHTML = zoomHTML(s.zoom);
+  }
+
+  // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다
+  // → [다음]을 눌러도 설명 칸 높이와 무대 위치·높이가 바뀌지 않는다
+  function lockLayout() {
+    const els = [document.querySelector(".narr"), document.querySelector(".p-hash"), $("plist"), $("pheap"), $("meter")];
+    els.forEach((e) => { e.style.minHeight = ""; });
+    const max = els.map(() => 0), keep = idx;
+    S.forEach((s, i) => {
+      idx = i;
+      renderNarr(s); renderTerm(s); renderHash(s, null); renderList(s, null); renderHeap(s, null); renderMeter(s);
+      els.forEach((e, k) => { max[k] = Math.max(max[k], e.offsetHeight); });
+    });
+    els.forEach((e, k) => { e.style.minHeight = max[k] + "px"; });
+    idx = keep; shown = null;
   }
 
   $("next").addEventListener("click", () => render(idx + 1));
@@ -733,7 +762,15 @@ code, .mono { font-family: var(--mono); }
     if (e.key === "ArrowRight") { e.preventDefault(); render(idx + 1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); render(idx - 1); }
   });
+  lockLayout();
   render(0);
+  let rt = null, lastW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastW) return;          // 모바일 주소창 높이 변화는 무시
+    lastW = window.innerWidth;
+    clearTimeout(rt); rt = setTimeout(() => { lockLayout(); render(idx); }, 150);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lockLayout(); render(idx); });
 })();
 </script>
 </body>
