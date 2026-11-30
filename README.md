@@ -146,7 +146,19 @@ OK
 - **안에서**: 한도 = **30바이트**. 해시맵 칸 수(8칸)와는 상관없는 숫자입니다. 아직 키가 없어서 used_memory = 0
 - **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · ▶ [애니메이션 2단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-2)
 
-**② 첫 키 저장**
+**② 저장 전에 메모리 상태 보기**
+
+```text
+mini-redis> INFO memory
+used_memory:0
+maxmemory:30
+evicted_keys:0
+```
+
+- **안에서**: ①의 설정이 들어갔는지, 출발점이 어디인지 봅니다. 한도는 **30**, 아직 쓴 메모리 **0**, 지운 키 **0**. 마지막 ⑦의 `22 / 30 / 1`과 비교할 기준입니다. INFO는 보기만 하는 명령이라 다음 결과에 영향을 주지 않습니다
+- **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · ▶ [애니메이션 2단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-2) (오른쪽 아래 메모리 칸)
+
+**③ 첫 키 저장**
 
 ```text
 mini-redis> SET user:1 "Alice"
@@ -157,7 +169,7 @@ OK
 - **크기**: 키 `user:1` **6바이트** + 값 `Alice` **5바이트** = **11** (따옴표는 세지 않음) → used_memory 0 → **11**
 - **평가**: [항목 1 · String 기본 동작](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 2 · 해시 함수가 인덱스를 만드는 과정](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [애니메이션 3~4단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-3)
 
-**③ 두 번째 키 저장**
+**④ 두 번째 키 저장**
 
 ```text
 mini-redis> SET user:2 "Bob"
@@ -168,7 +180,7 @@ OK
 - **크기**: 6 + 3 = 9 → used_memory 11 → **20**
 - **평가**: [항목 3 · LRU에서 해시맵과 리스트가 맡은 일](docs/evaluation.md#q-lru에서-해시맵과-이중-연결-리스트의-역할-왜-둘-다-필요한가) · ▶ [애니메이션 5단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-5)
 
-**④ 한도를 넘는 세 번째 키**
+**⑤ 한도를 넘는 세 번째 키**
 
 ```text
 mini-redis> SET user:3 "Charlie"
@@ -187,7 +199,7 @@ OK
 
 - **평가**: [항목 1 · LRU 자동 제거](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 3 · 메모리 초과 시 eviction 흐름](docs/evaluation.md#q-메모리-초과-시-eviction-흐름을-단계별로-used_memory-산정갱신-lru-제거-evicted_keys-증가) · ▶ [애니메이션 6~7단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-6)
 
-**⑤ 지워진 키 읽기**
+**⑥ 지워진 키 읽기**
 
 ```text
 mini-redis> GET user:1
@@ -197,7 +209,7 @@ mini-redis> GET user:1
 - **안에서**: 해시 함수로 2번 칸에 바로 갑니다 → 리스트가 비어 있음 → `(nil)`. 값을 돌려주지 않았으니 LRU 순서는 **그대로**입니다 (값을 돌려줄 때만 맨 앞으로 옮김)
 - **평가**: [항목 1 · String 기본 동작](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 3 · GET 전체 흐름 (LRU 갱신 조건)](docs/evaluation.md#q-get-명령어-전체-흐름을-순서대로-ttl-확인--삭제-여부--값-반환--lru-갱신-조건) · ▶ [애니메이션 8단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-8)
 
-**⑥ 메모리 정보 보기**
+**⑦ 메모리 정보 다시 보기**
 
 ```text
 mini-redis> INFO memory
@@ -206,9 +218,9 @@ maxmemory:30
 evicted_keys:1
 ```
 
-- **안에서**: 남은 키 user:3(13) + user:2(9) = **22**, 한도 **30**, LRU로 지운 수 **1**
+- **안에서**: ②의 `0 / 30 / 0`에서 바뀐 것만 보면 됩니다. 남은 키 user:3(13) + user:2(9) = **22**, 한도는 그대로 **30**, LRU로 지운 수 0 → **1**
 - **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가)
-- 이 6줄은 테스트 `TestMemoryAndLRU.test_assignment_example`이 그대로 다시 확인합니다
+- ②를 뺀 6줄이 과제 문서의 결과 예시 그대로이고, 테스트 `TestMemoryAndLRU.test_assignment_example`이 다시 확인합니다
 
 #### 안쪽까지 직접 보기
 
@@ -219,7 +231,7 @@ python3 - <<'EOF'
 from mini_redis.store import MiniRedis
 from mini_redis.cli import handle_line
 db = MiniRedis()
-for line in ['CONFIG SET maxmemory 30', 'SET user:1 "Alice"', 'SET user:2 "Bob"',
+for line in ['CONFIG SET maxmemory 30', 'INFO memory', 'SET user:1 "Alice"', 'SET user:2 "Bob"',
              'SET user:3 "Charlie"', 'GET user:1', 'INFO memory']:
     print('mini-redis>', line)
     print(handle_line(db, line))
@@ -232,6 +244,13 @@ EOF
 ```text
 mini-redis> CONFIG SET maxmemory 30
 OK
+   해시맵 칸: []
+   LRU 순서 : [] (왼쪽 = 최근)
+   used_memory = 0 | evicted_keys = 0
+mini-redis> INFO memory
+used_memory:0
+maxmemory:30
+evicted_keys:0
    해시맵 칸: []
    LRU 순서 : [] (왼쪽 = 최근)
    used_memory = 0 | evicted_keys = 0
@@ -264,7 +283,7 @@ evicted_keys:1
    used_memory = 22 | evicted_keys = 1
 ```
 
-`(2, [])`가 ④에서 말한 **빈 채로 남은 2번 칸 리스트**입니다. 이어서 `GET user:2`를 한 뒤 `SET user:4 "Dan"`을 하면, 먼저 넣은 user:2가 아니라 **user:3이 지워지는 것**을 [따라 치기 3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기)에서 확인합니다.
+`(2, [])`가 ⑤에서 말한 **빈 채로 남은 2번 칸 리스트**입니다. 이어서 `GET user:2`를 한 뒤 `SET user:4 "Dan"`을 하면, 먼저 넣은 user:2가 아니라 **user:3이 지워지는 것**을 [따라 치기 3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기)에서 확인합니다.
 
 ### 자동 확인 (테스트와 diff)
 
