@@ -191,6 +191,8 @@ True
 
 **d. 증명하는 것**: 해시 함수 → 칸 번호, 체이닝, 0.75 넘으면 2배 확장 → [개념 1 (해시맵)](concepts.md#1-해시맵) · 평가 항목 1, 2
 
+> 그림으로 보기: [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html)의 "1. 저장", "4. 충돌", "5. 칸 확장" 장
+
 ---
 
 ## 3단계. LRU 자동 제거 + 리스트 안에서 보기
@@ -272,6 +274,8 @@ evicted_keys:2
 ![메모리가 차면 무슨 일이?](images/lru_eviction.svg)
 
 **d. 증명하는 것**: 해시맵(찾기) + 이중 연결 리스트(순서) = O(1) LRU, 메모리 초과 시 제거 흐름 → [개념 4 (LRU)](concepts.md#4-lru--해시맵--이중-연결-리스트) · 평가 항목 1, 3
+
+> 그림으로 보기: [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html)의 "2. LRU 제거" 장 (노드를 옮길 때 연결 6개가 바뀌는 확대 그림 포함)
 
 ---
 
@@ -364,6 +368,8 @@ True
 ![언제 지워지나](images/expire_timeline.svg)
 
 **d. 증명하는 것**: 힙 맨 위 = 가장 빠른 만료 (O(1)로 확인), 명령이 올 때 정리 → [개념 5 (힙)](concepts.md#5-최소-힙), [개념 6 (TTL)](concepts.md#6-ttl-만료-관리) · 평가 항목 1, 3
+
+> 그림으로 보기: [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html)의 "3. TTL 만료" 장
 
 ---
 

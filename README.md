@@ -18,8 +18,11 @@
 
 > **평가하시는 분은 [구조 설계](#구조-설계)로 그림을 먼저 보고, [docs/walkthrough.md](docs/walkthrough.md)를 0단계부터 따라 치면 됩니다.**
 
+> ▶ **[작동 원리 애니메이션 열기](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html)**: [다음] 버튼을 누를 때마다 명령 하나가 실행되고, 해시맵·LRU 리스트·힙·메모리가 어떻게 바뀌는지 보입니다. (클론했다면 `docs/animation.html`을 더블클릭해도 됩니다)
+
 | 함께 보는 문서 | 내용 |
 |---|---|
+| [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html) (`docs/animation.html`) | **[다음] 버튼으로 보는 작동 원리.** 저장 → LRU 제거 → TTL 만료 → 충돌 → 칸 확장을 한 단계씩 |
 | [docs/walkthrough.md](docs/walkthrough.md) | **따라 치며 검증하기.** 단계마다 치기 → 결과 체크 → 파이썬으로 안에서 보기 → 개념·평가 항목 연결 |
 | [practice/](practice/) | 단계별로 칠 명령(`.txt`)과 나와야 할 결과(`.expected`). `diff`로 한 번에 비교 |
 | [docs/evaluation.md](docs/evaluation.md) | **평가표 항목 1~4 정리.** 질문마다 보여줄 곳(그림, 코드 위치)과 말하기 예시 |
@@ -33,7 +36,7 @@
 | B. 저장소 | String 명령어 6개, maxmemory + LRU 제거, EXPIRE/TTL | `mini_redis/store.py` | ✅ |
 | C. CLI | `mini-redis>` 프롬프트, 따옴표 파싱, Redis 스타일 출력, 에러 4종 | `mini_redis/cli.py`, `main.py` | ✅ |
 | D. 테스트 | 요구사항과 엣지 케이스 27개 | `tests/test_mini_redis.py` | ✅ 27개 통과 |
-| E. 문서 | 개념 정리, 평가 항목 정리, 그림 18장 | `docs/` | ✅ |
+| E. 문서 | 개념 정리, 평가 항목 정리, 그림 18장, 작동 원리 애니메이션 | `docs/` | ✅ |
 | F. 따라 치기 | 단계별 검증 문서 + 시나리오 4쌍 (칠 명령, 기대 결과) | `docs/walkthrough.md`, `practice/` | ✅ 4개 모두 diff 통과 |
 
 ---
