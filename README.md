@@ -129,9 +129,9 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 |---|---|---|
 | [0](#0단계-준비) | 레포 받기 | - |
 | [1](#1단계-실행과-종료) | 실행과 종료 | 1 |
-| [2](#2단계-string-명령어--해시맵) | String 명령어 6개 + 해시맵 안에서 보기 | 1, 2 |
-| [3](#3단계-lru-자동-제거--메모리-정보) | **과제 결과 예시**, LRU 자동 제거, INFO memory, OOM + 리스트 안에서 보기 | 1, 2, 3 |
-| [4](#4단계-ttl-만료) | EXPIRE / TTL, 3초 직접 기다리기 + 힙 안에서 보기 | 1, 3 |
+| [2](#2단계-string-명령어--해시맵) | String 명령어 6개 | 1, 2 |
+| [3](#3단계-lru-자동-제거--메모리-정보) | **과제 결과 예시**, LRU 자동 제거, INFO memory, OOM | 1, 2, 3 |
+| [4](#4단계-ttl-만료) | EXPIRE / TTL, 3초 직접 기다리기 | 1, 3 |
 | [5](#5단계-에러-처리) | 에러 처리 | 1 |
 | [6](#6단계-자동으로-다시-확인) | 1~5단계에서 친 것을 파일 `diff`와 테스트 27개로 다시 확인 | 1 |
 
@@ -141,7 +141,6 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 |---|---|---|---|
 | `$` | 터미널 | 처음부터 열려 있음 | - |
 | `mini-redis>` | Mini Redis | `$ python3 main.py` | `exit`, `quit`, `Ctrl+D` |
-| `>>>` | 파이썬 (안에서 보기용) | `$ python3` (레포 폴더에서) | `exit()`, `Ctrl+D` |
 
 ### 0단계. 준비
 
@@ -260,59 +259,6 @@ mini-redis> KEYS
 
 - `DEL msg`: 마지막 키 삭제
 - `KEYS`: 키가 하나도 없으면 `(empty array)`
-
-**안에서 보기 ① 해시 함수와 충돌** (`$ python3`)
-
-```text
->>> from mini_redis.hash_map import HashMap, hash_string
->>> hash_string('user:1')
-3458935874
->>> hash_string('user:1') % 8
-2
->>> m = HashMap()
->>> m.put('user:1', 'Alice'); m.put('user:9', 'Ivy')
->>> m._index('user:1'), m._index('user:9')
-(2, 2)
->>> m._buckets[0] is None
-True
->>> type(m._buckets[2]).__name__
-'DoublyLinkedList'
->>> [e.key for e in m._buckets[2]]
-['user:1', 'user:9']
->>> m.get('user:9')
-'Ivy'
-```
-
-- `hash_string('user:1')` → `3458935874`: 키 글자(UTF-8 바이트)를 섞어 만든 **해시값**
-- `hash_string('user:1') % 8` → `2`: 칸 개수 8로 나눈 나머지 = **칸 번호 2**
-- `m._index('user:1'), m._index('user:9')` → `(2, 2)`: 둘 다 2번 칸 = **충돌**
-- `m._buckets[0] is None` → `True`: 안 쓴 칸에는 아무것도 없음
-- `type(m._buckets[2]).__name__` → `'DoublyLinkedList'`: 쓴 칸에는 **이중 연결 리스트**가 들어 있음
-- `[e.key for e in m._buckets[2]]` → `['user:1', 'user:9']`: 2번 칸 리스트에 두 키가 이어져 있음 (**체이닝**)
-- `m.get('user:9')` → `'Ivy'`: 2번 칸으로 바로 가서 키 글자를 비교해 정확히 찾음
-
-**안에서 보기 ② 0.75를 넘으면 칸 2배 (같은 파이썬에서 이어서)** (`$ python3`)
-
-```text
->>> m2 = HashMap()
->>> for i in range(1, 7): m2.put('user:%d' % i, 'v')
-...
->>> m2.size(), m2.capacity()
-(6, 8)
->>> m2._index('user:7')
-0
->>> m2.put('user:7', 'v')
->>> m2.size(), m2.capacity()
-(7, 16)
->>> m2._index('user:7')
-8
-```
-
-- `for i in range(1, 7): m2.put('user:%d' % i, 'v')`: 키 6개 넣기. `...`가 나오면 Enter를 한 번 더
-- `m2.size(), m2.capacity()` → `(6, 8)`: 6 ÷ 8 = 0.75 → 0.75를 **넘지 않아서** 그대로 8칸
-- `m2._index('user:7')` → `0`: 넣기 전, 8칸 기준으로 user:7은 0번 칸
-- `m2.size(), m2.capacity()` → `(7, 16)`: 7 ÷ 8 = 0.875 > 0.75 → **16칸으로 2배**
-- `m2._index('user:7')` → `8`: 칸 수가 바뀌어서 다시 계산 → 8번 칸으로 이사
 
 ![해시 테이블 조립도](docs/images/hashtable_anatomy.svg)
 
@@ -494,34 +440,6 @@ evicted_keys:2
 
 여기서 "가장 오래된 키"는 **가장 먼저 넣은 키가 아니라 가장 오래 안 쓴 키**입니다. ⑧의 `GET user:2` 때문에 ⑨에서 user:2 대신 user:3이 지워진 것이 그 증거입니다.
 
-**안에서 보기** (`$ python3`)
-
-```text
->>> from mini_redis.store import MiniRedis
->>> db = MiniRedis(); db.set_maxmemory(30)
->>> db.set('user:1', 'Alice'); db.set('user:2', 'Bob')
->>> list(db._lru), db.used_memory
-(['user:2', 'user:1'], 20)
->>> db.set('user:3', 'Charlie')
->>> list(db._lru), db.used_memory, db.evicted_keys
-(['user:3', 'user:2'], 22, 1)
->>> db.get('user:2')
-'Bob'
->>> list(db._lru)
-['user:2', 'user:3']
->>> db.set('user:4', 'Dan')
->>> list(db._lru), db.used_memory, db.evicted_keys
-(['user:4', 'user:2'], 18, 2)
->>> db._data.get('user:2').lru_node.data
-'user:2'
-```
-
-- `list(db._lru), db.used_memory` → `(['user:2', 'user:1'], 20)`: LRU 리스트(왼쪽 = 최근)와 used_memory
-- `list(db._lru), db.used_memory, db.evicted_keys` → `(['user:3', 'user:2'], 22, 1)`: 맨 뒤였던 user:1이 빠지고 22, 1
-- `list(db._lru)` → `['user:2', 'user:3']`: GET 성공 → user:2가 **맨 앞**으로
-- `list(db._lru), db.used_memory, db.evicted_keys` → `(['user:4', 'user:2'], 18, 2)`: 이번 맨 뒤 user:3이 빠지고 18, 2
-- `db._data.get('user:2').lru_node.data` → `'user:2'`: 해시맵의 Record가 **LRU 리스트 속 자기 노드**를 들고 있음 → 리스트를 훑지 않고 바로 옮김 (O(1))
-
 ![메모리가 차면 무슨 일이?](docs/images/lru_eviction.svg)
 
 **그림으로 보기**: 애니메이션 [2. LRU 제거](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-6) (노드를 옮길 때 연결 6개가 바뀌는 [확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) 포함) · 개념: [LRU](docs/concepts.md#4-lru--해시맵--이중-연결-리스트)
@@ -620,33 +538,6 @@ mini-redis> TTL user:2
 - `TTL user:2`: 처음부터 없던 키처럼 `-2`
 
 만료 시각이 지나도 **명령이 오기 전까지는 아무 일도 일어나지 않습니다**. 크론처럼 주기적으로 지우는 것이 아니라, 다음 명령이 올 때 먼저 정리합니다.
-
-**안에서 보기** (`$ python3`)
-
-```text
->>> from mini_redis.store import MiniRedis
->>> db = MiniRedis()
->>> db.set('a', '1'); db.set('b', '2'); db.set('c', '3')
->>> db.expire('a', 30); db.expire('b', 10); db.expire('c', 20)
-1
-1
-1
->>> db._ttl_heap.peek()[1]
-'b'
->>> [k for t, k in db._ttl_heap._items]
-['b', 'a', 'c']
->>> db.set('b', 'new')
->>> db._data.get('b').expire_at is None
-True
->>> db._ttl_heap.size()
-3
-```
-
-- `db.expire('a', 30); db.expire('b', 10); db.expire('c', 20)` → `1 1 1`: 30초, 10초, 20초 순서로 만료 걸기
-- `db._ttl_heap.peek()[1]` → `'b'`: 힙 맨 위(0번) = **가장 빨리 만료되는 b**. 넣은 순서와 상관없음
-- `[k for t, k in db._ttl_heap._items]` → `['b', 'a', 'c']`: 배열 전체는 정렬돼 있지 않음. 맨 위만 가장 작으면 됨
-- `db._data.get('b').expire_at is None` → `True`: 덮어써서 Record의 만료 시각은 지워짐
-- `db._ttl_heap.size()` → `3`: 힙에는 예전 알림이 **그대로 3개**. 나중에 꺼낼 때 Record와 비교해서 버림 (lazy deletion)
 
 ![언제 지워지나](docs/images/expire_timeline.svg)
 
@@ -754,10 +645,10 @@ python3 -m unittest -v
 | 테스트 묶음 | 확인하는 것 | 직접 친 단계 |
 |---|---|---|
 | `TestStringCommands` | 6개 명령어 출력 형식, 공백 있는 따옴표 값 | 2단계 |
-| `TestHashMap` | 넣기/덮어쓰기/지우기, 충돌한 두 키가 같은 칸에서 따로 찾아지는지, 7번째 키에서 8칸 → 16칸 | 2단계 안에서 보기 |
-| `TestDoublyLinkedList` | 앞뒤 넣기/빼기, 가운데 노드 빼기, `move_to_front`, 빈 리스트 | 3단계 안에서 보기 |
+| `TestHashMap` | 넣기/덮어쓰기/지우기, 충돌한 두 키가 같은 칸에서 따로 찾아지는지, 7번째 키에서 8칸 → 16칸 | 2단계 (충돌, 확장은 화면에 안 보여서 테스트로) |
+| `TestDoublyLinkedList` | 앞뒤 넣기/빼기, 가운데 노드 빼기, `move_to_front`, 빈 리스트 | 3단계 ⑧⑨ (순서가 바뀐 결과) |
 | `TestMemoryAndLRU` | 과제 예시(22/30/1), GET이 LRU 순서를 바꾸는지, 여러 개 한꺼번에 제거, OOM, UTF-8 바이트 계산 | 3단계 |
-| `TestMinHeap` | 아무 순서로 넣어도 작은 것부터 나오는지 | 4단계 안에서 보기 |
+| `TestMinHeap` | 아무 순서로 넣어도 작은 것부터 나오는지 | 4단계 |
 | `TestTTL` | 과제 예시, -1/-2, 0 이하 즉시 삭제, SET 덮어쓰기 후 낡은 TTL이 키를 지우지 않는지, DEL 후 재생성 | 4단계 |
 | `TestErrors` | 에러 4종 + 따옴표 안 닫힘, 소문자 명령, 빈 줄 | 1, 5단계 |
 | `TestConstraints` | `mini_redis/` 코드에 `dict`, `set`, `collections`가 없는지 코드 구조(AST)로 검사 | - |
@@ -770,11 +661,11 @@ TTL 테스트는 **가짜 시계**로 시간을 앞으로 보내서, 실제로 3
 
 | 과제 요구 | 구현 위치 | 확인 |
 |---|---|---|
-| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, 따라 치기 [3단계](#3단계-lru-자동-제거--메모리-정보) 안에서 보기 |
-| 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, 따라 치기 [2단계](#2단계-string-명령어--해시맵) 안에서 보기 |
-| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [2단계](#2단계-string-명령어--해시맵) (`user:1`, `user:9` → 2번 칸) |
-| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [2단계](#2단계-string-명령어--해시맵) (8칸 → 16칸) |
-| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [4단계](#4단계-ttl-만료) 안에서 보기 |
+| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) |
+| 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, [애니메이션 1. 저장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-3) |
+| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) (한 칸에 노드 3개) |
+| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36) (8칸 → 16칸) |
+| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-21) |
 | String 명령어 6개, Redis 스타일 출력 | [`store.py`](mini_redis/store.py) + [`cli.py`](mini_redis/cli.py) `execute` | [2단계](#2단계-string-명령어--해시맵) `01_string` |
 | 키 기반 명령 전에 만료 확인 | `MiniRedis._get_alive_record` | [4단계](#4단계-ttl-만료) |
 | SET 덮어쓰기 → TTL 초기화 | `MiniRedis.set` (`expire_at = None`) | [4단계](#4단계-ttl-만료), `test_set_overwrite_clears_ttl` |
