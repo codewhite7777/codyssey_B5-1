@@ -252,6 +252,12 @@ DB처럼 **원본**을 보관하는 곳이라면 "저장한 값을 잘 불러오
 - **리스트만** 있으면: 순서는 알지만 `user:1`의 노드를 찾으려고 처음부터 걸어가야 함 → O(n)
 - **둘을 연결**(Record 안에 `lru_node`)하면: 해시로 노드를 바로 찾고(조회), 리스트에서 바로 옮김(갱신) → 둘 다 O(1)
 
+### 어떤 함수가 노드를 움직이나
+
+![노드를 움직이는 함수](images/lru_moves.svg)
+
+SET(새 키)은 `insert_front`, SET 덮어쓰기와 GET 성공은 `move_to_front`, 지우기는 `peek_back` + `remove_node`입니다. GET이 실패하면(없는 키, 만료) 아무것도 옮기지 않습니다.
+
 ### SET 한 번의 전체 흐름
 
 ![SET 흐름](images/set_flow.svg)

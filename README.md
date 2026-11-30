@@ -366,7 +366,15 @@ evicted_keys:1
 
 - 3-2를 뺀 6줄이 과제 문서의 결과 예시 그대로이고, 테스트 `TestMemoryAndLRU.test_assignment_example`이 다시 확인합니다
 
-같은 화면에서 이어서 칩니다.
+같은 화면에서 이어서 칩니다. 3-8의 GET은 노드를 맨 앞으로 옮기는데, SET과 GET이 각각 어떤 함수로 노드를 움직이는지는 아래 그림과 같습니다.
+
+![노드를 움직이는 함수](docs/images/lru_moves.svg)
+
+| 언제 | 부르는 함수 | 코드 위치 |
+|---|---|---|
+| SET 새 키 | `insert_front(key)` | [`store.py`](mini_redis/store.py) `set` |
+| SET 덮어쓰기, GET 성공 | `move_to_front(record.lru_node)` | `set`, `get` |
+| 지우기 (DEL, 만료, LRU 제거) | `peek_back()`으로 맨 뒤 키를 보고 `remove_node(record.lru_node)` | `_evict_until_fit`, `_delete` |
 
 **3-8. GET으로 순서 바꾸기**
 

@@ -163,6 +163,8 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 | 제거 대상 찾기 | `self._lru.peek_back()` | O(1) |
 | 제거 | `_delete(key)`: 해시맵 `remove` + 리스트 `remove_node` | 평균 O(1) |
 
+![노드를 움직이는 함수](images/lru_moves.svg)
+
 **말하기**
 > "GET 한 번은 해시로 Record를 O(1)에 찾고, 그 Record가 가진 노드를 리스트 맨 앞으로 O(1)에 옮기는 두 단계입니다. 어느 단계에도 '처음부터 훑기'가 없어서 키가 100만 개여도 같은 시간입니다."
 
