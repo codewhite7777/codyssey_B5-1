@@ -1,4 +1,5 @@
 CONFIG SET maxmemory 30
+INFO memory
 SET user:1 "Alice"
 SET user:2 "Bob"
 SET user:3 "Charlie"

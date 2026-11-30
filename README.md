@@ -238,7 +238,7 @@ evicted_keys:1
 - **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가)
 - ②를 뺀 6줄이 과제 문서의 결과 예시 그대로이고, 테스트 `TestMemoryAndLRU.test_assignment_example`이 다시 확인합니다
 
-이어서 `GET user:2`를 한 뒤 `SET user:4 "Dan"`을 하면, 먼저 넣은 user:2가 아니라 **user:3이 지워지는 것**과 파이썬으로 LRU 리스트 순서를 직접 출력해 보는 방법은 [따라 치기 3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기)에 있습니다.
+이어서 `GET user:2`를 한 뒤 `SET user:4 "Dan"`을 하면, 먼저 넣은 user:2가 아니라 **user:3이 지워지는 것**과 파이썬으로 LRU 리스트 순서를 직접 출력해 보는 방법은 [따라 치기 3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보)에 있습니다.
 
 ### 자동 확인 (테스트와 diff)
 
@@ -255,14 +255,17 @@ done                                      # → 통과: 4줄
 
 ### 단계별 따라 치기 (TTL, 에러까지 전부)
 
+0단계부터 끝까지 **한 줄씩 치면서** 줄마다 나와야 할 출력과 그 뜻을 확인합니다. 테스트는 직접 확인을 다 한 뒤 마지막 6단계에서 돌립니다.
+
 | 따라 치기 단계 | 내용 | practice 파일 |
 |---|---|---|
-| [0단계](docs/walkthrough.md#0단계-준비) | 레포 받기, 테스트 27개 | - |
+| [0단계](docs/walkthrough.md#0단계-준비) | 레포 받기 | - |
 | [1단계](docs/walkthrough.md#1단계-실행과-종료) | 실행과 종료 | - |
-| [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) | String 명령어 + 해시맵 안에서 보기 | `01_string` |
-| [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) | LRU 자동 제거 + 리스트 안에서 보기 | `02_lru` |
-| [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기) | TTL + 힙 안에서 보기 | `03_ttl` + 3초 직접 |
+| [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) | String 명령어 6개 + 해시맵 안에서 보기 | `01_string` |
+| [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보) | LRU 자동 제거, INFO memory, OOM + 리스트 안에서 보기 | `02_lru` |
+| [4단계](docs/walkthrough.md#4단계-ttl-만료) | EXPIRE / TTL + 3초 직접 기다리기 + 힙 안에서 보기 | `03_ttl` |
 | [5단계](docs/walkthrough.md#5단계-에러-처리) | 에러 처리 | `04_errors` |
+| [6단계](docs/walkthrough.md#6단계-자동으로-다시-확인) | 친 것을 파일 `diff`와 테스트 27개로 다시 확인 | 4개 모두 |
 
 ---
 
@@ -270,24 +273,24 @@ done                                      # → 통과: 4줄
 
 | 과제 요구 | 구현 위치 | 확인 |
 |---|---|---|
-| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, 따라 치기 [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) 안에서 보기 |
-| 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, 따라 치기 [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) 안에서 보기 |
-| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) (`user:1`, `user:9` → 2번 칸) |
-| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) (8칸 → 16칸) |
-| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기) 안에서 보기 |
-| String 명령어 6개, Redis 스타일 출력 | [`store.py`](mini_redis/store.py) + [`cli.py`](mini_redis/cli.py) `execute` | [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) `01_string` |
-| 키 기반 명령 전에 만료 확인 | `MiniRedis._get_alive_record` | [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기) |
-| SET 덮어쓰기 → TTL 초기화 | `MiniRedis.set` (`expire_at = None`) | [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기), `test_set_overwrite_clears_ttl` |
-| GET 성공 시에만 LRU 갱신 | `MiniRedis.get` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기), `test_expired_get_does_not_touch_lru` |
+| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, 따라 치기 [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보) 안에서 보기 |
+| 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, 따라 치기 [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) 안에서 보기 |
+| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) (`user:1`, `user:9` → 2번 칸) |
+| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) (8칸 → 16칸) |
+| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [4단계](docs/walkthrough.md#4단계-ttl-만료) 안에서 보기 |
+| String 명령어 6개, Redis 스타일 출력 | [`store.py`](mini_redis/store.py) + [`cli.py`](mini_redis/cli.py) `execute` | [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) `01_string` |
+| 키 기반 명령 전에 만료 확인 | `MiniRedis._get_alive_record` | [4단계](docs/walkthrough.md#4단계-ttl-만료) |
+| SET 덮어쓰기 → TTL 초기화 | `MiniRedis.set` (`expire_at = None`) | [4단계](docs/walkthrough.md#4단계-ttl-만료), `test_set_overwrite_clears_ttl` |
+| GET 성공 시에만 LRU 갱신 | `MiniRedis.get` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보), `test_expired_get_does_not_touch_lru` |
 | DEL은 데이터/TTL/LRU 모두에서 제거 | `MiniRedis._delete` (힙은 lazy deletion) | `test_del_then_reset_key_not_affected_by_old_ttl` |
-| CONFIG SET maxmemory (0 = 무제한), INFO memory 3항목 | `set_maxmemory`, `info_memory` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) `02_lru` |
+| CONFIG SET maxmemory (0 = 무제한), INFO memory 3항목 | `set_maxmemory`, `info_memory` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보) `02_lru` |
 | used_memory = Σ(utf8 키 + utf8 값), 오버헤드 제외 | `entry_size` | `test_used_memory_utf8_and_overwrite` |
-| 초과 시 LRU부터 제거, evicted_keys 누적 | `MiniRedis._evict_until_fit` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기) |
-| 엔트리 하나가 maxmemory 초과 → 저장 안 하고 OOM | `MiniRedis.set` 첫 줄 | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기), [5단계](docs/walkthrough.md#5단계-에러-처리) |
-| EXPIRE / TTL 규칙 (0, 1, -1, -2, 0 이하 즉시 삭제) | `expire`, `ttl` | [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기) `03_ttl` |
-| 힙으로 가장 빠른 만료를 빠르게 찾기 | `MiniRedis._remove_expired_keys` | `test_expired_keys_removed_everywhere`, [4단계](docs/walkthrough.md#4단계-ttl--힙-안에서-보기) |
+| 초과 시 LRU부터 제거, evicted_keys 누적 | `MiniRedis._evict_until_fit` | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보) |
+| 엔트리 하나가 maxmemory 초과 → 저장 안 하고 OOM | `MiniRedis.set` 첫 줄 | [3단계](docs/walkthrough.md#3단계-lru-자동-제거--메모리-정보), [5단계](docs/walkthrough.md#5단계-에러-처리) |
+| EXPIRE / TTL 규칙 (0, 1, -1, -2, 0 이하 즉시 삭제) | `expire`, `ttl` | [4단계](docs/walkthrough.md#4단계-ttl-만료) `03_ttl` |
+| 힙으로 가장 빠른 만료를 빠르게 찾기 | `MiniRedis._remove_expired_keys` | `test_expired_keys_removed_everywhere`, [4단계](docs/walkthrough.md#4단계-ttl-만료) |
 | `mini-redis>` REPL, exit/quit, 에러 표준 | [`cli.py`](mini_redis/cli.py) `run`, `ERR_*` | [1단계](docs/walkthrough.md#1단계-실행과-종료), [5단계](docs/walkthrough.md#5단계-에러-처리) `04_errors` |
-| 따옴표 값 허용 | `parse_line` | [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵-안에서-보기) |
+| 따옴표 값 허용 | `parse_line` | [2단계](docs/walkthrough.md#2단계-string-명령어--해시맵) |
 | `dict`, `set`, `collections` 사용 금지 | 코드 전체에서 사용 안 함. 파이썬 `list`는 버킷 고정 길이 배열(`[None] * capacity`)과 힙 배열의 **인덱스 접근**에만 사용 | `test_no_dict_set_collections` (AST 검사) |
 | 자료구조마다 독립 파일, docstring | `mini_redis/` 파일 3개 | 각 파일 맨 위 설명 |
 | 네트워크, 파일 저장, 복잡 자료형, 동시성 없음 | 구현하지 않음 | - |

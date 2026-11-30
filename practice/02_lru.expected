@@ -1,4 +1,7 @@
 mini-redis> OK
+mini-redis> used_memory:0
+maxmemory:30
+evicted_keys:0
 mini-redis> OK
 mini-redis> OK
 mini-redis> OK
