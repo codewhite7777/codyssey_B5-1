@@ -15,7 +15,7 @@
 
 ## 평가 진행 순서 (시연)
 
-README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼저 보여주고, README의 [따라 치며 검증하기](../README.md#따라-치며-검증하기)를 0단계부터 한 줄씩 치면서 아래 질문에 답합니다. 단계마다 **한 줄씩 치기(화면 + 뜻)**와 같은 장면의 **애니메이션** 링크가 있어서, 결과(항목 1)와 안쪽 원리(항목 2, 3)를 같은 자리에서 보여줄 수 있습니다.
+README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보여주고, README의 [따라 치며 검증하기](../README.md#따라-치며-검증하기)를 0단계부터 한 줄씩 치면서 아래 질문에 답합니다. 단계마다 **한 줄씩 치기(화면 + 뜻)**와 같은 장면의 **애니메이션** 링크가 있어서, 결과(항목 1)와 안쪽 원리(항목 2, 3)를 같은 자리에서 보여줄 수 있습니다.
 
 | 순서 | 할 것 | 답하는 항목 |
 |---|---|---|
@@ -142,7 +142,7 @@ README의 [구조 설계](../README.md#구조-설계) 그림으로 전체를 먼
 
 **보여줄 곳**: [`store.py`](../mini_redis/store.py) `Record`, `MiniRedis.__init__`
 
-**직접 확인**: 따라 치기 [3단계](../README.md#3단계-lru-자동-제거--메모리-정보) ⑧⑨ (GET한 user:2 대신 user:3이 지워짐) · [애니메이션 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (Record가 노드 주소를 들고 있음)
+**직접 확인**: 따라 치기 [3단계](../README.md#3단계-lru-자동-제거--메모리-정보) 3-8, 3-9 (GET한 user:2 대신 user:3이 지워짐) · [애니메이션 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (Record가 노드 주소를 들고 있음)
 
 ![LRU 구조](images/lru_structure.svg)
 
