@@ -13,7 +13,7 @@
 | 순서 | 섹션 | 내용 |
 |---|---|---|
 | 1 | [구조 설계](#구조-설계) | Redis가 무엇이고 이 과제가 어디를 만드는지, 자료구조 3개가 맡은 일, 파일 구성 |
-| 2 | [따라 치며 검증하기](#따라-치며-검증하기) | 3분 빠른 확인 + 단계별 따라 치기 문서 안내 |
+| 2 | [따라 치며 검증하기](#따라-치며-검증하기) | 과제 예시를 한 줄씩 쳐서 확인 + 자동 확인 + 단계별 따라 치기 안내 |
 | 3 | [과제 요구사항 대응](#과제-요구사항-대응) | 과제 문서의 요구마다 어디에 구현했고 어디서 확인하는지 |
 
 > **평가하시는 분은 [구조 설계](#구조-설계)로 그림을 먼저 보고, [docs/walkthrough.md](docs/walkthrough.md)를 0단계부터 따라 치면 됩니다.**
@@ -122,44 +122,164 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 
 ## 따라 치며 검증하기
 
-단계별 상세(치기 → 체크 → 안에서 보기 → 개념 연결)는 **[docs/walkthrough.md](docs/walkthrough.md)**에 있습니다. 여기서는 3분 안에 끝나는 빠른 확인만 둡니다.
+먼저 과제 결과 예시를 **한 줄씩 직접 쳐서** 안에서 무슨 일이 일어나는지 확인하고, 그다음 테스트로 한 번에 다시 확인합니다. TTL과 에러까지 단계별 상세는 **[docs/walkthrough.md](docs/walkthrough.md)**에 있습니다.
 
 ![따라 치기 순서](docs/images/run_flow.svg)
 
-### 3분 빠른 확인
+### 한 줄씩 쳐서 확인하기 (과제 결과 예시)
+
+`python3 main.py`를 실행하고 아래 명령을 **한 줄씩** 칩니다. 줄마다 **나와야 할 출력 → 안에서 일어난 일 → 이 줄로 확인하는 평가 질문**이 있고, ▶는 같은 장면의 [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html)입니다.
 
 ```bash
-git clone https://github.com/codewhite7777/codyssey_b5-1.git
-cd codyssey_b5-1
-python3 -m unittest                       # → Ran 27 tests ... OK
-for f in practice/*.txt; do
-  diff <(python3 main.py < "$f") "${f%.txt}.expected" > /dev/null && echo "통과: $f" || echo "다름: $f"
-done                                      # → 통과: 4줄
-python3 main.py                           # → mini-redis> 에서 직접 쳐 보기
+git clone https://github.com/codewhite7777/codyssey_B5-1.git
+cd codyssey_B5-1
+python3 main.py          # → mini-redis> 가 나오면 아래를 한 줄씩
 ```
 
-설치할 라이브러리는 없습니다 (Python 3.8 이상). `diff <(...)`는 bash, zsh 문법입니다.
-
-### 과제 결과 예시 (실제 출력)
+**① 메모리 한도 정하기**
 
 ```text
 mini-redis> CONFIG SET maxmemory 30
 OK
+```
+
+- **안에서**: 한도 = **30바이트**. 해시맵 칸 수(8칸)와는 상관없는 숫자입니다. 아직 키가 없어서 used_memory = 0
+- **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · ▶ [애니메이션 2단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-2)
+
+**② 첫 키 저장**
+
+```text
 mini-redis> SET user:1 "Alice"
 OK
+```
+
+- **안에서**: `hash("user:1")` = 3,458,935,874 → `% 8` = **2번 칸**. 2번 칸은 비어 있었으니(None) 리스트를 새로 만들어 넣습니다. LRU 리스트 맨 앞에 user:1
+- **크기**: 키 `user:1` **6바이트** + 값 `Alice` **5바이트** = **11** (따옴표는 세지 않음) → used_memory 0 → **11**
+- **평가**: [항목 1 · String 기본 동작](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 2 · 해시 함수가 인덱스를 만드는 과정](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [애니메이션 3~4단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-3)
+
+**③ 두 번째 키 저장**
+
+```text
 mini-redis> SET user:2 "Bob"
 OK
+```
+
+- **안에서**: 3번 칸에 저장. 새 키는 언제나 LRU **맨 앞**이라 순서는 `user:2 → user:1` (왼쪽 = 최근)
+- **크기**: 6 + 3 = 9 → used_memory 11 → **20**
+- **평가**: [항목 3 · LRU에서 해시맵과 리스트가 맡은 일](docs/evaluation.md#q-lru에서-해시맵과-이중-연결-리스트의-역할-왜-둘-다-필요한가) · ▶ [애니메이션 5단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-5)
+
+**④ 한도를 넘는 세 번째 키**
+
+```text
 mini-redis> SET user:3 "Charlie"
 OK
+```
+
+`OK` 한 줄 안에서 세 가지 일이 차례로 일어납니다.
+
+| 순서 | 안에서 일어난 일 | used_memory | evicted_keys | LRU 순서 (왼쪽 = 최근) |
+|---|---|---|---|---|
+| 가 | 4번 칸에 저장하고 LRU 맨 앞에 붙임 (6 + 7 = 13) | 20 → **33** (30 초과) | 0 | user:3 → user:2 → user:1 |
+| 나 | LRU **맨 뒤** = 가장 오래 안 쓴 user:1을 해시맵과 리스트에서 함께 삭제 | 33 − 11 = **22** | 0 → **1** | user:3 → user:2 |
+| 다 | 22 ≤ 30이라 멈추고 `OK` | 22 | 1 | user:3 → user:2 |
+
+2번 칸의 리스트는 user:1이 빠져도 **빈 채로 남습니다**. 제거는 주기적으로 도는 것이 아니라 SET 안에서 바로 일어납니다.
+
+- **평가**: [항목 1 · LRU 자동 제거](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 3 · 메모리 초과 시 eviction 흐름](docs/evaluation.md#q-메모리-초과-시-eviction-흐름을-단계별로-used_memory-산정갱신-lru-제거-evicted_keys-증가) · ▶ [애니메이션 6~7단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-6)
+
+**⑤ 지워진 키 읽기**
+
+```text
 mini-redis> GET user:1
 (nil)
+```
+
+- **안에서**: 해시 함수로 2번 칸에 바로 갑니다 → 리스트가 비어 있음 → `(nil)`. 값을 돌려주지 않았으니 LRU 순서는 **그대로**입니다 (값을 돌려줄 때만 맨 앞으로 옮김)
+- **평가**: [항목 1 · String 기본 동작](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가), [항목 3 · GET 전체 흐름 (LRU 갱신 조건)](docs/evaluation.md#q-get-명령어-전체-흐름을-순서대로-ttl-확인--삭제-여부--값-반환--lru-갱신-조건) · ▶ [애니메이션 8단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-8)
+
+**⑥ 메모리 정보 보기**
+
+```text
 mini-redis> INFO memory
 used_memory:22
 maxmemory:30
 evicted_keys:1
 ```
 
-11 + 9 + 13 = 33 > 30 이라서 가장 오래 안 쓴 `user:1`이 자동으로 지워집니다. TTL과 에러를 포함한 전체는 walkthrough에 있습니다.
+- **안에서**: 남은 키 user:3(13) + user:2(9) = **22**, 한도 **30**, LRU로 지운 수 **1**
+- **평가**: [항목 1 · 메모리 정보 확인](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가)
+- 이 6줄은 테스트 `TestMemoryAndLRU.test_assignment_example`이 그대로 다시 확인합니다
+
+#### 안쪽까지 직접 보기
+
+위 설명의 칸 번호, LRU 순서, 숫자가 실제 자료구조와 같은지 확인합니다. 레포 폴더에서 아래를 통째로 붙여 넣으면, 명령마다 결과와 안쪽 상태를 출력합니다.
+
+```bash
+python3 - <<'EOF'
+from mini_redis.store import MiniRedis
+from mini_redis.cli import handle_line
+db = MiniRedis()
+for line in ['CONFIG SET maxmemory 30', 'SET user:1 "Alice"', 'SET user:2 "Bob"',
+             'SET user:3 "Charlie"', 'GET user:1', 'INFO memory']:
+    print('mini-redis>', line)
+    print(handle_line(db, line))
+    print('   해시맵 칸:', [(i, [e.key for e in b]) for i, b in enumerate(db._data._buckets) if b is not None])
+    print('   LRU 순서 :', list(db._lru), '(왼쪽 = 최근)')
+    print('   used_memory =', db.used_memory, '| evicted_keys =', db.evicted_keys)
+EOF
+```
+
+```text
+mini-redis> CONFIG SET maxmemory 30
+OK
+   해시맵 칸: []
+   LRU 순서 : [] (왼쪽 = 최근)
+   used_memory = 0 | evicted_keys = 0
+mini-redis> SET user:1 "Alice"
+OK
+   해시맵 칸: [(2, ['user:1'])]
+   LRU 순서 : ['user:1'] (왼쪽 = 최근)
+   used_memory = 11 | evicted_keys = 0
+mini-redis> SET user:2 "Bob"
+OK
+   해시맵 칸: [(2, ['user:1']), (3, ['user:2'])]
+   LRU 순서 : ['user:2', 'user:1'] (왼쪽 = 최근)
+   used_memory = 20 | evicted_keys = 0
+mini-redis> SET user:3 "Charlie"
+OK
+   해시맵 칸: [(2, []), (3, ['user:2']), (4, ['user:3'])]
+   LRU 순서 : ['user:3', 'user:2'] (왼쪽 = 최근)
+   used_memory = 22 | evicted_keys = 1
+mini-redis> GET user:1
+(nil)
+   해시맵 칸: [(2, []), (3, ['user:2']), (4, ['user:3'])]
+   LRU 순서 : ['user:3', 'user:2'] (왼쪽 = 최근)
+   used_memory = 22 | evicted_keys = 1
+mini-redis> INFO memory
+used_memory:22
+maxmemory:30
+evicted_keys:1
+   해시맵 칸: [(2, []), (3, ['user:2']), (4, ['user:3'])]
+   LRU 순서 : ['user:3', 'user:2'] (왼쪽 = 최근)
+   used_memory = 22 | evicted_keys = 1
+```
+
+`(2, [])`가 ④에서 말한 **빈 채로 남은 2번 칸 리스트**입니다. 이어서 `GET user:2`를 한 뒤 `SET user:4 "Dan"`을 하면, 먼저 넣은 user:2가 아니라 **user:3이 지워지는 것**을 [따라 치기 3단계](docs/walkthrough.md#3단계-lru-자동-제거--리스트-안에서-보기)에서 확인합니다.
+
+### 자동 확인 (테스트와 diff)
+
+위에서 직접 본 결과를 테스트와 시나리오 파일이 한 번에 다시 확인합니다.
+
+```bash
+python3 -m unittest -v                    # → Ran 27 tests ... OK
+for f in practice/*.txt; do
+  diff <(python3 main.py < "$f") "${f%.txt}.expected" > /dev/null && echo "통과: $f" || echo "다름: $f"
+done                                      # → 통과: 4줄
+```
+
+설치할 라이브러리는 없습니다 (Python 3.8 이상). `diff <(...)`는 bash, zsh 문법입니다. 테스트 명령은 레포 폴더 안에서 **그대로** 칩니다 (`python3 -m unittest -v .`처럼 점을 붙이면 `Empty module name` 에러가 납니다).
+
+### 단계별 따라 치기 (TTL, 에러까지 전부)
 
 | 따라 치기 단계 | 내용 | practice 파일 |
 |---|---|---|

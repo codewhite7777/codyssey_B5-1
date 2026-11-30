@@ -724,6 +724,12 @@ code, .mono { font-family: var(--mono); }
     renderChapters(s); renderNarr(s); renderTerm(s); renderHash(s, p); renderList(s, p); renderHeap(s, p); renderMeter(s); renderZoom(s);
     if (before) flip(before);
     shown = idx;
+    try { history.replaceState(null, "", "#step-" + (idx + 1)); } catch (e) { /* 미리보기 등에서는 무시 */ }
+  }
+  // 주소 끝 #step-N 으로 N번째 단계에서 바로 열기 (문서의 링크용)
+  function fromHash() {
+    const m = /^#step-(\d+)$/.exec(location.hash);
+    return m ? Math.max(0, Math.min(S.length - 1, +m[1] - 1)) : null;
   }
 
   // 확대 그림: 터미널은 보이게 두고, 해시맵 패널 자리부터 무대 끝까지 덮는다 (무대 높이는 그대로)
@@ -763,7 +769,8 @@ code, .mono { font-family: var(--mono); }
     if (e.key === "ArrowLeft") { e.preventDefault(); render(idx - 1); }
   });
   lockLayout();
-  render(0);
+  render(fromHash() === null ? 0 : fromHash());
+  window.addEventListener("hashchange", () => { const j = fromHash(); if (j !== null && j !== idx) { shown = null; render(j); } });
   let rt = null, lastW = window.innerWidth;
   window.addEventListener("resize", () => {
     if (window.innerWidth === lastW) return;          // 모바일 주소창 높이 변화는 무시
