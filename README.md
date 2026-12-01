@@ -197,21 +197,23 @@ OK
 <summary>안에서는: SET 의사코드</summary>
 
 ```text
-SET(key, value):
-    size = 키 바이트 + 값 바이트  # entry_size
-    if 한도가 있고 size > 한도:
-        OOM 에러, 저장 안 함
-    만료된 키 정리  # _remove_expired_keys
+SET(key, value):  # 키에 값을 저장하는 명령
+    size = 키 바이트 + 값 바이트  # 이 키가 쓸 메모리를 UTF-8 바이트로 계산 (entry_size)
+    if 한도가 있고 size > 한도:  # 키 하나만으로 한도를 넘는지 가장 먼저 확인
+        OOM 에러, 저장 안 함  # 다 비워도 안 들어가니 아무것도 바꾸지 않고 끝냄
+    만료된 키 정리  # 시간이 지난 키를 먼저 치움 (_remove_expired_keys, 4-6)
     record = 해시맵에서 key 찾기  # 칸 = hash_string(key) % 칸 수, 그 칸 리스트에서 키 글자 비교
-    if record가 있으면:  # 덮어쓰기
-        used_memory -= 예전 size
-        값, size를 바꾸고 만료를 지움  # TTL 초기화
-        LRU에서 그 노드를 맨 앞으로  # move_to_front(record.lru_node)
-    else:  # 새 키
-        node = LRU 맨 앞에 새 노드  # insert_front(key)
-        해시맵에 key → Record(값, node, size)  # put: 칸이 None이면 리스트를 만들고 뒤에 붙임, 키 수 / 칸 수 > 0.75면 칸 2배
-    used_memory += size
-    한도를 넘는 동안: LRU 맨 뒤 키 삭제  # _evict_until_fit (3-5 참고)
+    if record가 있으면:  # 이미 있는 키 → 덮어쓰기
+        used_memory -= 예전 size  # 예전 값의 크기를 먼저 뺌
+        값, size를 바꿈  # Record 안의 값과 크기를 새것으로
+        만료를 지움  # 덮어쓰면 TTL 초기화 (expire_at = None)
+        LRU에서 그 노드를 맨 앞으로  # 방금 썼으니 '최근'으로 (move_to_front)
+    else:  # 없는 키 → 새로 만들기
+        node = LRU 맨 앞에 새 노드  # head 바로 뒤에 붙이고 노드 주소를 돌려받음 (insert_front)
+        해시맵에 key → Record(값, node, size)  # 노드 주소까지 Record에 담아 저장 (put)
+        # put 안에서: 칸이 비었으면 리스트를 만들고, 키 수 / 칸 수 > 0.75면 칸 2배
+    used_memory += size  # 새 크기를 더함
+    한도를 넘는 동안: LRU 맨 뒤 키 삭제  # 넘쳤으면 가장 오래 안 쓴 키부터 지움 (_evict_until_fit, 3-5)
 ```
 
 코드: [`mini_redis/store.py`](mini_redis/store.py) `set` · [`mini_redis/hash_map.py`](mini_redis/hash_map.py) `hash_string`, `put`
@@ -237,15 +239,16 @@ mini-redis> GET nope
 <summary>안에서는: GET 의사코드</summary>
 
 ```text
-GET(key):
-    만료된 키 정리  # _remove_expired_keys (4-6 참고)
-    record = 해시맵에서 key 찾기  # 칸 = hash_string(key) % 칸 수, 그 칸 리스트를 앞에서부터 따라가며 키 글자 비교
-    if record가 없으면:
-        return (nil)  # LRU 순서는 그대로
-    if record의 만료 시각 ≤ 지금:  # _is_expired
-        삭제 후 return (nil)  # LRU 순서는 그대로
-    LRU에서 그 노드를 맨 앞으로  # move_to_front(record.lru_node)
-    return 값  # 값을 돌려줄 때만 LRU 갱신
+GET(key):  # 키의 값을 돌려주는 명령
+    만료된 키 정리  # 힙 맨 위부터 시간이 지난 키를 지움 (_remove_expired_keys, 4-6)
+    record = 해시맵에서 key 찾기  # 칸 = hash_string(key) % 칸 수, 그 칸 리스트를 따라가며 키 글자 비교
+    if record가 없으면:  # 저장된 적 없거나 이미 지워진 키
+        return (nil)  # 값이 없으니 LRU는 건드리지 않음
+    if record의 만료 시각 ≤ 지금:  # 정리 직후 막 만료된 경우를 한 번 더 확인 (_is_expired)
+        삭제  # 해시맵, LRU, used_memory에서 지움 (_delete)
+        return (nil)  # 만료된 키는 없는 키처럼
+    LRU에서 그 노드를 맨 앞으로  # 값을 돌려줄 때만 '최근 사용'으로 (move_to_front)
+    return 값  # 화면에 "값"으로 출력
 ```
 
 코드: [`mini_redis/store.py`](mini_redis/store.py) `get`, `_get_alive_record`
@@ -296,16 +299,16 @@ mini-redis> DBSIZE
 <summary>안에서는: DEL 의사코드</summary>
 
 ```text
-DEL(key):
-    record = 살아 있는 key 찾기  # 만료 정리 + 만료 확인 (GET과 같음)
-    if record가 없으면:
-        return 0
-    _delete(key):
-        해시맵에서 key 제거  # 그 칸 리스트에서 노드를 뗌
-        LRU에서 record의 노드 제거  # remove_node(record.lru_node)
-        used_memory -= record.size
-        힙의 만료 알림은 그대로 둠  # 나중에 꺼낼 때 버림 (4-6 참고)
-    return 1
+DEL(key):  # 키를 지우는 명령
+    record = 살아 있는 key 찾기  # 만료 정리 + 찾기 + 만료 확인 (GET 앞부분과 같음, _get_alive_record)
+    if record가 없으면:  # 없거나 만료된 키
+        return 0  # 지운 게 없으니 0
+    _delete(key):  # 실제 삭제는 이 함수 하나로 모음
+        해시맵에서 key 제거  # 그 칸 리스트에서 키의 노드를 뗌 (HashMap.remove)
+        LRU에서 record의 노드 제거  # Record가 들고 있던 주소로 바로 뗌 (remove_node)
+        used_memory -= record.size  # 그 키의 크기만큼 메모리를 줄임
+        힙의 만료 알림은 그대로 둠  # 힙 가운데를 찾는 건 O(n)이라, 나중에 꺼낼 때 버림 (4-6)
+    return 1  # 지웠으니 1
 
 ※ 만료로 지울 때와 LRU로 지울 때도 같은 _delete를 거칩니다
 ```
@@ -409,11 +412,11 @@ OK
 <summary>안에서는: 한도를 넘었을 때 지우는 의사코드</summary>
 
 ```text
-SET의 마지막 단계 (_evict_until_fit):
-    while 한도가 있고 used_memory > 한도:
-        oldest = LRU 맨 뒤 키  # peek_back() = tail.prev
-        _delete(oldest)  # 해시맵, LRU, used_memory에서 함께
-        evicted_keys += 1
+SET의 마지막 단계 (_evict_until_fit):  # 저장한 뒤 한도를 넘었으면 맞출 때까지 지움
+    while 한도가 있고 used_memory > 한도:  # 한도 0(무제한)이면 바로 끝, 넘친 동안 반복
+        oldest = LRU 맨 뒤 키  # tail 바로 앞 = 가장 오래 안 쓴 키 (peek_back, 찾을 필요 없음)
+        _delete(oldest)  # 해시맵, LRU, used_memory에서 함께 지움
+        evicted_keys += 1  # LRU로 지운 수를 하나 늘림
 
 예 (이 줄):  저장 후 33 > 30 → oldest = user:1 → 33 - 11 = 22, evicted 1
              22 ≤ 30 → 멈춤
@@ -439,11 +442,11 @@ mini-redis> GET user:1
 <summary>안에서는: 값이 없을 때 GET 의사코드</summary>
 
 ```text
-GET user:1:
-    만료된 키 정리
-    record = 해시맵에서 user:1 찾기  # 2번 칸 리스트가 비어 있음
-    record가 없음 → return (nil)
-    move_to_front를 부르지 않음  # LRU 순서 그대로 (user:3 → user:2)
+GET user:1:  # 3-5에서 지워진 키를 읽음
+    만료된 키 정리  # 지울 만료 키 없음
+    record = 해시맵에서 user:1 찾기  # 2번 칸으로 바로 갔지만 리스트가 비어 있음
+    record가 없음 → return (nil)  # 없는 키
+    move_to_front를 부르지 않음  # 값을 돌려주지 않았으니 LRU 순서 그대로 (user:3 → user:2)
 ```
 
 코드: [`mini_redis/store.py`](mini_redis/store.py) `get`
@@ -496,23 +499,23 @@ mini-redis> GET user:2
 <summary>안에서는: 노드를 맨 앞으로 옮기는 의사코드 (GET user:2)</summary>
 
 ```text
-지금 LRU:  head ⇄ user:3 ⇄ user:2 ⇄ tail
+지금 LRU:  head ⇄ user:3 ⇄ user:2 ⇄ tail  # user:2가 맨 뒤 (다음 삭제 대상)
 
-move_to_front(node):  # node = user:2의 노드 (Record.lru_node로 바로 받음)
-    if head.next is node: return  # 이미 맨 앞이면 끝
+move_to_front(node):  # node = user:2의 노드 (Record.lru_node로 바로 받음, 리스트를 훑지 않음)
+    if head.next is node: return  # 이미 맨 앞이면 바꿀 게 없어서 끝
 
-    떼기 (_unlink): 연결 2개
-        node.prev.next = node.next  # user:3.next = tail
-        node.next.prev = node.prev  # tail.prev   = user:3
+    # 1) 떼기 (_unlink): 연결 2개
+    node.prev.next = node.next  # user:3.next = tail   → 앞으로 읽을 때 user:2를 건너뜀
+    node.next.prev = node.prev  # tail.prev   = user:3 → 뒤로 읽을 때도 user:2를 건너뜀
 
-    head 바로 뒤에 붙이기 (_link_after): 연결 4개
-        next_node = head.next  # user:3 (지금 맨 앞을 기억)
-        node.prev = head  # user:2.prev = head
-        node.next = next_node  # user:2.next = user:3
-        head.next = node  # head.next   = user:2
-        next_node.prev = node  # user:3.prev = user:2
+    # 2) head 바로 뒤에 붙이기 (_link_after): 연결 4개
+    next_node = head.next  # 지금 맨 앞(user:3)을 기억해 둠
+    node.prev = head  # user:2.prev = head   → user:2의 앞은 head
+    node.next = next_node  # user:2.next = user:3 → user:2의 뒤는 user:3
+    head.next = node  # head.next   = user:2 → 앞으로 읽으면 user:2가 맨 앞
+    next_node.prev = node  # user:3.prev = user:2 → 뒤로 읽어도 user:2가 맨 앞
 
-결과 LRU:  head ⇄ user:2 ⇄ user:3 ⇄ tail  # 맨 뒤(다음 삭제 대상) = user:3
+결과 LRU:  head ⇄ user:2 ⇄ user:3 ⇄ tail  # 이제 맨 뒤(다음 삭제 대상) = user:3
 ```
 
 코드: [`mini_redis/doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `move_to_front`, `_unlink`, `_link_after`
@@ -550,11 +553,11 @@ mini-redis> SET big 12345678901234567890123456789
 <summary>안에서는: 너무 큰 값을 거부하는 의사코드</summary>
 
 ```text
-SET big 12345678901234567890123456789:
-    size = 3 + 29 = 32
-    if 한도(30)가 있고 32 > 30:
-        OOM 에러 → 끝  # SET의 맨 첫 단계
-    해시맵, LRU, used_memory 모두 그대로  # 다른 키를 지우지도 않음 (다 비워도 안 들어가므로)
+SET big 12345678901234567890123456789:  # 값이 29자리 숫자
+    size = 3 + 29 = 32  # 키 "big" 3바이트 + 값 29바이트
+    if 한도(30)가 있고 32 > 30:  # 키 하나만으로 한도 초과
+        OOM 에러 → 끝  # SET의 맨 첫 단계에서 바로 거부
+    해시맵, LRU, used_memory 모두 그대로  # 저장도 안 하고 다른 키도 안 지움 (다 비워도 안 들어가므로)
 ```
 
 코드: [`mini_redis/store.py`](mini_redis/store.py) `set` 첫 줄
@@ -619,19 +622,21 @@ mini-redis> TTL a
 <summary>안에서는: EXPIRE, TTL 의사코드</summary>
 
 ```text
-EXPIRE(key, seconds):
-    record = 살아 있는 key 찾기  # 만료 정리 + 만료 확인
-    if record가 없으면: return 0
-    if seconds ≤ 0: 삭제 후 return 1
-    record.expire_at = 지금 + seconds  # 남은 초가 아니라 '절대 시각'으로 저장
-    힙.push((expire_at, key))  # 배열 맨 끝에 넣고 부모보다 작으면 위로 (_heapify_up)
-    return 1
+EXPIRE(key, seconds):  # 키에 만료 시간을 거는 명령
+    record = 살아 있는 key 찾기  # 만료 정리 + 찾기 + 만료 확인
+    if record가 없으면: return 0  # 없는 키에는 걸 수 없음
+    if seconds ≤ 0:  # 0 이하는 '지금 바로 만료'
+        삭제  # 해시맵, LRU, used_memory에서 지움 (_delete)
+        return 1  # 지웠으니 1
+    record.expire_at = 지금 + seconds  # 남은 초가 아니라 '만료될 시각'을 적어 둠
+    힙.push((expire_at, key))  # 배열 맨 끝에 넣고, 부모보다 작으면 위로 올림 (_heapify_up)
+    return 1  # 걸었으니 1
 
-TTL(key):
-    record = 살아 있는 key 찾기
-    if record가 없으면: return -2
-    if 만료가 없으면:   return -1
-    return int(expire_at - 지금)  # 소수점 버림: 99.99… → 99
+TTL(key):  # 남은 시간을 보는 명령
+    record = 살아 있는 key 찾기  # 만료 정리 + 찾기 + 만료 확인
+    if record가 없으면: return -2  # 키가 없음 (만료로 지워진 키 포함)
+    if 만료가 없으면: return -1  # 키는 있는데 만료가 안 걸림
+    return int(expire_at - 지금)  # 남은 초에서 소수점 버림 (99.99… → 99)
 
 ※ EXISTS, TTL, EXPIRE는 LRU 순서를 바꾸지 않습니다 (과제: SET, GET 성공 때만 갱신)
 ```
@@ -698,12 +703,12 @@ mini-redis> TTL user:2
 
 ```text
 _remove_expired_keys():  # GET, SET, DEL, EXISTS, EXPIRE, TTL, DBSIZE, KEYS, INFO가 처리 전에 먼저 부름
-    now = 지금 시각
-    while 힙이 비어 있지 않고 힙 맨 위 시각 ≤ now:
-        (시각, 키) = 힙.pop()  # 맨 위를 꺼내고, 맨 끝 값을 올려 아래로 (_heapify_down)
-        record = 해시맵에서 키 찾기
-        if record가 있고 record.expire_at == 시각:  # 진짜 만료 알림
-            _delete(키)
+    now = 지금 시각  # 비교 기준이 되는 시각을 한 번 읽음
+    while 힙이 비어 있지 않고 힙 맨 위 시각 ≤ now:  # 가장 빠른 만료가 지났으면 계속
+        (시각, 키) = 힙.pop()  # 맨 위를 꺼내고, 맨 끝 값을 맨 위로 올려 아래로 내림 (_heapify_down)
+        record = 해시맵에서 키 찾기  # 힙은 키 이름만 알아서, 해시맵으로 Record를 찾음
+        if record가 있고 record.expire_at == 시각:  # Record의 만료 시각과 같으면 진짜 만료 알림
+            _delete(키)  # 해시맵, LRU, used_memory에서 지움
         else: 버림  # 낡은 알림 (덮어쓰기, EXPIRE 재설정, DEL 이후)
     # 맨 위가 아직 안 지났으면 나머지도 전부 안 지난 것 → 멈춤
 
