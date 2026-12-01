@@ -35,6 +35,8 @@ evicted_keys:1
 
 키 + 값 바이트로 11 + 9 + 13 = 33이 되어 한도 30을 넘자, **가장 오래 안 쓴 user:1**이 자동으로 지워졌습니다. 한 줄씩 무슨 일이 일어나는지는 [3단계](#3단계-lru-자동-제거--메모리-정보), 그림으로는 ▶ [애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-2)에서 봅니다.
 
+테스트 27개는 `python3 -m unittest`로 한 번에 돌립니다 (마지막 줄 `OK`).
+
 ---
 
 ## 구조
@@ -143,7 +145,6 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 | [3](#3단계-lru-자동-제거--메모리-정보) | 과제 결과 예시, LRU 자동 제거, INFO memory, OOM | 1, 2, 3 |
 | [4](#4단계-ttl-만료) | EXPIRE / TTL, 3초 만료 | 1, 3 |
 | [5](#5단계-에러-처리) | 에러 4종 | 1 |
-| [6](#6단계-자동으로-다시-확인) | 친 것을 `diff`와 테스트 27개로 다시 확인 | 1 |
 
 ### 0단계. 준비
 
@@ -192,6 +193,31 @@ OK
 - `SET user:1 "Alice"`: 해시 함수로 칸 번호(2번)를 구해 저장. 큰따옴표는 값의 경계 표시라 저장되지 않음 (값 = `Alice`)
 - `SET msg "hello world"`: 공백이 있는 값은 큰따옴표로 묶어서 한 덩어리로
 
+<details>
+<summary>안에서는: SET 의사코드</summary>
+
+```text
+SET(key, value):
+    size = 키 바이트 + 값 바이트  # entry_size
+    if 한도가 있고 size > 한도:
+        OOM 에러, 저장 안 함
+    만료된 키 정리  # _remove_expired_keys
+    record = 해시맵에서 key 찾기  # 칸 = hash_string(key) % 칸 수, 그 칸 리스트에서 키 글자 비교
+    if record가 있으면:  # 덮어쓰기
+        used_memory -= 예전 size
+        값, size를 바꾸고 만료를 지움  # TTL 초기화
+        LRU에서 그 노드를 맨 앞으로  # move_to_front(record.lru_node)
+    else:  # 새 키
+        node = LRU 맨 앞에 새 노드  # insert_front(key)
+        해시맵에 key → Record(값, node, size)  # put: 칸이 None이면 리스트를 만들고 뒤에 붙임, 키 수 / 칸 수 > 0.75면 칸 2배
+    used_memory += size
+    한도를 넘는 동안: LRU 맨 뒤 키 삭제  # _evict_until_fit (3-5 참고)
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `set` · [`mini_redis/hash_map.py`](mini_redis/hash_map.py) `hash_string`, `put`
+
+</details>
+
 **2-2. 읽기 (GET)**
 
 ```text
@@ -207,6 +233,25 @@ mini-redis> GET nope
 - `GET msg`: 공백까지 그대로
 - `GET nope`: 없는 키 → `(nil)`
 
+<details>
+<summary>안에서는: GET 의사코드</summary>
+
+```text
+GET(key):
+    만료된 키 정리  # _remove_expired_keys (4-6 참고)
+    record = 해시맵에서 key 찾기  # 칸 = hash_string(key) % 칸 수, 그 칸 리스트를 앞에서부터 따라가며 키 글자 비교
+    if record가 없으면:
+        return (nil)  # LRU 순서는 그대로
+    if record의 만료 시각 ≤ 지금:  # _is_expired
+        삭제 후 return (nil)  # LRU 순서는 그대로
+    LRU에서 그 노드를 맨 앞으로  # move_to_front(record.lru_node)
+    return 값  # 값을 돌려줄 때만 LRU 갱신
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `get`, `_get_alive_record`
+
+</details>
+
 **2-3. 있는지 확인 (EXISTS)**
 
 ```text
@@ -216,7 +261,7 @@ mini-redis> EXISTS nope
 (integer) 0
 ```
 
-- `EXISTS user:1`: 있으면 `1`
+- `EXISTS user:1`: 있으면 `1` (확인만 하고 LRU 순서는 바꾸지 않음)
 - `EXISTS nope`: 없으면 `0`
 
 **2-4. 개수와 목록 (DBSIZE, KEYS)**
@@ -246,6 +291,28 @@ mini-redis> DBSIZE
 - `DEL user:1`: 지웠으면 `1`
 - `DEL user:1`: 이미 없으면 `0`
 - `DBSIZE`: msg 하나 남음
+
+<details>
+<summary>안에서는: DEL 의사코드</summary>
+
+```text
+DEL(key):
+    record = 살아 있는 key 찾기  # 만료 정리 + 만료 확인 (GET과 같음)
+    if record가 없으면:
+        return 0
+    _delete(key):
+        해시맵에서 key 제거  # 그 칸 리스트에서 노드를 뗌
+        LRU에서 record의 노드 제거  # remove_node(record.lru_node)
+        used_memory -= record.size
+        힙의 만료 알림은 그대로 둠  # 나중에 꺼낼 때 버림 (4-6 참고)
+    return 1
+
+※ 만료로 지울 때와 LRU로 지울 때도 같은 _delete를 거칩니다
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `delete`, `_delete`
+
+</details>
 
 **2-6. 다 지운 뒤**
 
@@ -338,6 +405,27 @@ OK
 2번 칸의 리스트는 user:1이 빠져도 **빈 채로 남습니다**. 제거는 주기적으로 도는 것이 아니라 SET 안에서 바로 일어납니다.
 
 
+<details>
+<summary>안에서는: 한도를 넘었을 때 지우는 의사코드</summary>
+
+```text
+SET의 마지막 단계 (_evict_until_fit):
+    while 한도가 있고 used_memory > 한도:
+        oldest = LRU 맨 뒤 키  # peek_back() = tail.prev
+        _delete(oldest)  # 해시맵, LRU, used_memory에서 함께
+        evicted_keys += 1
+
+예 (이 줄):  저장 후 33 > 30 → oldest = user:1 → 33 - 11 = 22, evicted 1
+             22 ≤ 30 → 멈춤
+
+※ 방금 넣은 키는 맨 앞에 있고 크기가 한도 이하라서 지워지지 않습니다
+※ 제거는 SET 안에서만 일어납니다. CONFIG SET으로 한도를 낮춰도 그 자리에서는 지우지 않고 다음 SET 때 맞춥니다
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `_evict_until_fit`, `_delete`
+
+</details>
+
 **3-6. 지워진 키 읽기**
 
 ```text
@@ -346,6 +434,21 @@ mini-redis> GET user:1
 ```
 
 - 안에서: 해시 함수로 2번 칸에 바로 갑니다 → 리스트가 비어 있음 → `(nil)`. 값을 돌려주지 않았으니 LRU 순서는 그대로입니다 (값을 돌려줄 때만 맨 앞으로 옮김)
+
+<details>
+<summary>안에서는: 값이 없을 때 GET 의사코드</summary>
+
+```text
+GET user:1:
+    만료된 키 정리
+    record = 해시맵에서 user:1 찾기  # 2번 칸 리스트가 비어 있음
+    record가 없음 → return (nil)
+    move_to_front를 부르지 않음  # LRU 순서 그대로 (user:3 → user:2)
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `get`
+
+</details>
 
 **3-7. 메모리 정보 다시 보기**
 
@@ -389,6 +492,33 @@ mini-redis> GET user:2
 - `KEYS`: 남은 키는 user:2, user:3
 - `GET user:2`: 값을 돌려주면서 user:2를 LRU 맨 앞으로 → `user:2, user:3`. 이제 맨 뒤는 user:3
 
+<details>
+<summary>안에서는: 노드를 맨 앞으로 옮기는 의사코드 (GET user:2)</summary>
+
+```text
+지금 LRU:  head ⇄ user:3 ⇄ user:2 ⇄ tail
+
+move_to_front(node):  # node = user:2의 노드 (Record.lru_node로 바로 받음)
+    if head.next is node: return  # 이미 맨 앞이면 끝
+
+    떼기 (_unlink): 연결 2개
+        node.prev.next = node.next  # user:3.next = tail
+        node.next.prev = node.prev  # tail.prev   = user:3
+
+    head 바로 뒤에 붙이기 (_link_after): 연결 4개
+        next_node = head.next  # user:3 (지금 맨 앞을 기억)
+        node.prev = head  # user:2.prev = head
+        node.next = next_node  # user:2.next = user:3
+        head.next = node  # head.next   = user:2
+        next_node.prev = node  # user:3.prev = user:2
+
+결과 LRU:  head ⇄ user:2 ⇄ user:3 ⇄ tail  # 맨 뒤(다음 삭제 대상) = user:3
+```
+
+코드: [`mini_redis/doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `move_to_front`, `_unlink`, `_link_after`
+
+</details>
+
 **3-9. 한도를 다시 넘기**
 
 ```text
@@ -415,6 +545,21 @@ mini-redis> SET big 12345678901234567890123456789
 ```
 
 - `SET big 12345678901234567890123456789`: 키 3 + 값 29 = 32 > 30. 다른 키를 지우지 않고 저장 자체를 거부 (OOM)
+
+<details>
+<summary>안에서는: 너무 큰 값을 거부하는 의사코드</summary>
+
+```text
+SET big 12345678901234567890123456789:
+    size = 3 + 29 = 32
+    if 한도(30)가 있고 32 > 30:
+        OOM 에러 → 끝  # SET의 맨 첫 단계
+    해시맵, LRU, used_memory 모두 그대로  # 다른 키를 지우지도 않음 (다 비워도 안 들어가므로)
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `set` 첫 줄
+
+</details>
 
 **3-11. 한도 없애기**
 
@@ -470,6 +615,31 @@ mini-redis> TTL a
 - `EXPIRE a 100`: 만료 시각 = 지금 + 100초를 Record에 적고, 힙에 (만료 시각, a) 알림을 넣음 → `1`
 - `TTL a`: 남은 99.99…초에서 소수점을 버림 → `99`
 
+<details>
+<summary>안에서는: EXPIRE, TTL 의사코드</summary>
+
+```text
+EXPIRE(key, seconds):
+    record = 살아 있는 key 찾기  # 만료 정리 + 만료 확인
+    if record가 없으면: return 0
+    if seconds ≤ 0: 삭제 후 return 1
+    record.expire_at = 지금 + seconds  # 남은 초가 아니라 '절대 시각'으로 저장
+    힙.push((expire_at, key))  # 배열 맨 끝에 넣고 부모보다 작으면 위로 (_heapify_up)
+    return 1
+
+TTL(key):
+    record = 살아 있는 key 찾기
+    if record가 없으면: return -2
+    if 만료가 없으면:   return -1
+    return int(expire_at - 지금)  # 소수점 버림: 99.99… → 99
+
+※ EXISTS, TTL, EXPIRE는 LRU 순서를 바꾸지 않습니다 (과제: SET, GET 성공 때만 갱신)
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `expire`, `ttl` · [`mini_redis/min_heap.py`](mini_redis/min_heap.py) `push`, `_heapify_up`
+
+</details>
+
 **4-3. 덮어쓰면 TTL 초기화**
 
 ```text
@@ -522,6 +692,28 @@ mini-redis> TTL user:2
 
 - `GET user:2`: 명령이 오면 먼저 힙 맨 위부터 만료된 키를 지움 → user:2 삭제 → `(nil)`
 - `TTL user:2`: 처음부터 없던 키처럼 `-2`
+
+<details>
+<summary>안에서는: 만료된 키를 꺼내 지우는 의사코드</summary>
+
+```text
+_remove_expired_keys():  # GET, SET, DEL, EXISTS, EXPIRE, TTL, DBSIZE, KEYS, INFO가 처리 전에 먼저 부름
+    now = 지금 시각
+    while 힙이 비어 있지 않고 힙 맨 위 시각 ≤ now:
+        (시각, 키) = 힙.pop()  # 맨 위를 꺼내고, 맨 끝 값을 올려 아래로 (_heapify_down)
+        record = 해시맵에서 키 찾기
+        if record가 있고 record.expire_at == 시각:  # 진짜 만료 알림
+            _delete(키)
+        else: 버림  # 낡은 알림 (덮어쓰기, EXPIRE 재설정, DEL 이후)
+    # 맨 위가 아직 안 지났으면 나머지도 전부 안 지난 것 → 멈춤
+
+이 줄:  힙 맨 위 (3.1초, user:2) ≤ 지금 → 꺼냄 → Record 시각도 3.1 → user:2 삭제
+        그다음 GET 처리 → user:2 없음 → (nil)
+```
+
+코드: [`mini_redis/store.py`](mini_redis/store.py) `_remove_expired_keys` · [`mini_redis/min_heap.py`](mini_redis/min_heap.py) `pop`, `_heapify_down`
+
+</details>
 
 만료 시각이 지나도 **명령이 오기 전까지는 아무 일도 일어나지 않습니다**. 크론처럼 주기적으로 지우는 것이 아니라, 다음 명령이 올 때 먼저 정리합니다.
 
@@ -590,74 +782,13 @@ mini-redis> SET a "no end
 
 그 밖에 `CONFIG SET timeout 5`처럼 maxmemory가 아닌 설정은 `ERR unsupported CONFIG parameter: ...`, `CONFIG GET maxmemory`와 `INFO stats`는 인자 개수 에러로 처리됩니다 (CONFIG는 SET maxmemory, INFO는 memory만 구현).
 
-### 6단계. 자동으로 다시 확인
-
-1~5단계에서 친 것을 파일 `diff` 4개와 테스트 27개로 한 번에 다시 확인합니다.
-
-1~5단계에서 한 줄씩 친 것을 파일과 테스트로 한 번에 다시 확인합니다.
-
-**6-1. 친 명령을 파일로 한 번에 넣고 비교**
-
-`practice/`에 2~5단계의 명령(`.txt`)과 나와야 할 출력(`.expected`)이 들어 있습니다.
-
-```bash
-for f in practice/*.txt; do
-  diff <(python3 main.py < "$f") "${f%.txt}.expected" > /dev/null && echo "통과: $f" || echo "다름: $f"
-done
-```
-
-```text
-통과: practice/01_string.txt
-통과: practice/02_lru.txt
-통과: practice/03_ttl.txt
-통과: practice/04_errors.txt
-```
-
-- `01_string` = 2단계, `02_lru` = 3-1 ~ 3-11, `03_ttl` = 4-1 ~ 4-4 (3초 기다리는 4-5, 4-6은 파일로 못 넣음), `04_errors` = 5단계
-- `diff <(...)`는 bash, zsh(맥 기본) 문법입니다. 다른 셸에서는 `python3 main.py < practice/02_lru.txt > out.txt` 후 `diff out.txt practice/02_lru.expected`
-
-**6-2. 테스트 27개**
-
-```bash
-python3 -m unittest -v
-```
-
-마지막에 `Ran 27 tests`와 `OK`가 나오면 통과입니다. 레포 폴더 안에서 **그대로** 칩니다 (`python3 -m unittest -v .`처럼 점을 붙이면 `Empty module name` 에러가 납니다).
-
-| 테스트 묶음 | 확인하는 것 | 직접 친 단계 |
-|---|---|---|
-| `TestStringCommands` | 6개 명령어 출력 형식, 공백 있는 따옴표 값 | 2단계 |
-| `TestHashMap` | 넣기/덮어쓰기/지우기, 충돌한 두 키가 같은 칸에서 따로 찾아지는지, 7번째 키에서 8칸 → 16칸 | 2단계 (충돌, 확장은 화면에 안 보여서 테스트로) |
-| `TestDoublyLinkedList` | 앞뒤 넣기/빼기, 가운데 노드 빼기, `move_to_front`, 빈 리스트 | 3-8, 3-9 (순서가 바뀐 결과) |
-| `TestMemoryAndLRU` | 과제 예시(22/30/1), GET이 LRU 순서를 바꾸는지, 여러 개 한꺼번에 제거, OOM, UTF-8 바이트 계산 | 3단계 |
-| `TestMinHeap` | 아무 순서로 넣어도 작은 것부터 나오는지 | 4단계 |
-| `TestTTL` | 과제 예시, -1/-2, 0 이하 즉시 삭제, SET 덮어쓰기 후 낡은 TTL이 키를 지우지 않는지, DEL 후 재생성 | 4단계 |
-| `TestErrors` | 에러 4종 + 따옴표 안 닫힘, 소문자 명령, 빈 줄 | 1, 5단계 |
-| `TestConstraints` | `mini_redis/` 코드에 `dict`, `set`, `collections`가 없는지 코드 구조(AST)로 검사 | - |
-
-TTL 테스트는 **가짜 시계**로 시간을 앞으로 보내서, 실제로 3초를 기다리지 않습니다.
-
 ---
-
-## 직접 정한 것 (과제가 열어 둔 부분)
-
-| 정한 것 | 이유 |
-|---|---|
-| 명령 이름은 대소문자 구분 안 함 (`set` = `SET`) | 실제 Redis와 같게 |
-| EXISTS, TTL, EXPIRE는 LRU 순서를 바꾸지 않음 | 과제가 "SET, GET 성공 시"에만 갱신하라고 함 |
-| TTL은 남은 초의 **소수점을 버림** | 과제 예시처럼 `EXPIRE 3` 직후 `TTL`이 `2` |
-| 만료 키는 **키를 다루는 명령어와 DBSIZE, KEYS, INFO 앞에서** 힙 맨 위부터 정리 (SET은 OOM 검사 다음, CONFIG SET은 정리 안 함) | DBSIZE, KEYS, INFO도 만료된 키를 세지 않도록 |
-| 힙에서는 바로 지우지 않고 꺼낼 때 버림 (lazy deletion) | 힙 가운데 항목 찾기는 O(n). 과제에서 허용한 방식 ([설명](docs/concepts.md#6-ttl-만료-관리)) |
-| maxmemory를 줄여도 그 자리에서 지우지 않음 | 과제 규칙이 "SET 이후" 초과 시 제거. 다음 SET 때 맞춰짐 |
-| 값에 공백이 있으면 큰따옴표: `SET msg "hello world"` | 과제 최소 요구(공백 없는 값 / 따옴표 값) 둘 다 지원. 따옴표가 안 닫히면 에러 |
-| `INFO`와 `INFO memory` 모두 메모리 정보 출력 | 메모리 항목만 구현했기 때문 |
-| 파일 구성에 `practice/` 추가 | 평가자가 명령을 옮겨 치지 않고 `diff` 한 줄로 결과를 확인하도록 |
 
 ## 함께 보는 문서
 
 | 함께 보는 문서 | 내용 |
 |---|---|
 | [작동 원리 애니메이션](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html) (`docs/animation.html`) | **[다음] 버튼으로 보는 작동 원리.** 저장 → LRU 제거 → TTL 만료 → 충돌 → 칸 확장을 한 단계씩 |
-| [practice/](practice/) | 단계별로 칠 명령(`.txt`)과 나와야 할 결과(`.expected`). `diff`로 한 번에 비교 |
+| [practice/](practice/) | 따라 치기 2~5단계의 명령(`.txt`)과 나와야 할 결과(`.expected`). `python3 main.py < practice/02_lru.txt`처럼 한 번에 넣어 볼 수 있음 |
 | [docs/evaluation.md](docs/evaluation.md) | **평가표 항목 1~4 정리.** 질문마다 보여줄 곳(그림, 코드 위치)과 말하기 예시 |
 | [docs/concepts.md](docs/concepts.md) | 해시맵, 이중 연결 리스트, 힙, LRU, TTL 개념을 그림으로 쉽게 설명 |
