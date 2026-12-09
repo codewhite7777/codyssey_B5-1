@@ -226,7 +226,7 @@ code, .mono { font-family: var(--mono); }
 .p-rec .ph { margin-bottom: 6px; }
 .p-rec .ph b { color: var(--cmd); }
 @media (max-width: 1000px) { .col-term { grid-row: auto; } .p-rec { grid-column: 1 / -1; grid-row: auto; } }
-.recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 8px; }
+.recs { display: block; }
 .rec { border: 1.5px solid var(--cmd); border-radius: 10px; padding: 6px 10px 8px; background: var(--paper); min-width: 0; }
 .rec.gone { border-color: var(--bad); border-style: dashed; opacity: .8; }
 .rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 4px; font-size: 13px; }
@@ -246,6 +246,30 @@ code, .mono { font-family: var(--mono); }
 .rec.gone .rf code { text-decoration: line-through; }
 .recnone { color: var(--sub); font-size: 13px; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
 .recnone b { color: var(--bad); }
+
+.rp { margin-left: 6px; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--cmd); background: var(--cmd-bg); border-radius: 4px; padding: 0 5px; }
+.cells.small .rp { font-size: 0; padding: 0 4px; margin-left: 4px; }
+.cells.small .rp::after { content: "R"; font-size: 10.5px; }
+.rtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rtab th { text-align: left; font-weight: 700; font-size: 11.5px; color: var(--sub); padding: 3px 8px; border-bottom: 1.5px solid var(--cmd); white-space: nowrap; }
+.rtab th.r { color: var(--cmd); font-family: var(--mono); }
+.rtab td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: baseline; }
+.rtab td code { font-weight: 700; }
+.rtab td small { color: var(--sub); font-size: 11px; margin-left: 4px; }
+.rtab tr.focus td { background: var(--cmd-bg); }
+.rtab tr.focus td:first-child { box-shadow: inset 3px 0 0 var(--cmd); }
+.rtab td.chg { box-shadow: inset 0 0 0 1.5px var(--cmd); }
+.rtab td.chg code, .rtab td.chg small { color: var(--cmd); font-weight: 700; }
+.rtab tr.gone td { color: var(--bad); background: var(--bad-bg); }
+.rtab tr.gone td code { text-decoration: line-through; }
+.rtab .st { font-size: 11px; font-weight: 700; color: var(--cmd); white-space: nowrap; }
+.rtab tr.gone .st { color: var(--bad); }
+.rtab tr.idle .st { color: var(--faint); font-weight: 400; }
+.rtab .dot { color: var(--cmd); }
+.rwrap { overflow-x: auto; }
+.recnote { font-size: 12.5px; color: var(--sub); margin: 0 0 6px; }
+.recnote b { color: var(--bad); }
+.recmore { font-size: 12px; color: var(--sub); padding: 4px 8px; }
 .ln.ptr { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--cmd); }
 .ln.ptr::after { content: "● lru_node"; position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-family: var(--font); font-weight: 700; color: var(--cmd); }
 .hn.rsel { outline: 2px dashed var(--cmd); outline-offset: 2px; }
@@ -298,7 +322,7 @@ code, .mono { font-family: var(--mono); }
       <section class="panel p-hash" data-panel="hash">
         <div class="ph"><b>해시맵</b><span id="loadinfo">배열 칸마다 리스트</span></div>
         <div class="calc empty" id="calc">SET · GET 때 칸 번호 계산이 여기 나옵니다</div>
-        <div class="hleg"><span class="none">None</span> = 아직 안 쓴 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 그 칸(배열 원소)에 든 이중 연결 리스트</div>
+        <div class="hleg"><span class="none">None</span> = 아직 안 쓴 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 그 칸에 든 이중 연결 리스트 · 노드 = (키, <span class="rp">Record</span>) → 아래 Record 표 (16칸일 때는 <span class="rp">R</span>로 줄임)</div>
         <div class="cells" id="cells"></div>
       </section>
     </div>
@@ -314,7 +338,7 @@ code, .mono { font-family: var(--mono); }
       </section>
     </div>
     <section class="panel p-rec" id="prec">
-      <div class="ph"><b>Record</b><span>해시맵 칸의 값 = 키 하나의 정보 상자 · lru_node가 리스트 노드를 가리킴</span></div>
+      <div class="ph"><b>Record</b><span>해시맵 노드의 값 · 키마다 하나씩 · lru_node가 리스트 노드를 가리킴</span></div>
       <div class="recs" id="recs"></div>
     </section>
   </div>
@@ -462,7 +486,7 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 1, termOut: "OK", b: { 2: [["user:1", "Alice"]] }, list: ["user:1"], used: 11, calc: calc("user:1", 8, 2), sz: SZ("user:1", "Alice"),
     hot: { bucket: 2, list: ["user:1"], meter: true }, chips: ["hash", "list", "mem"],
     title: "② 2번 칸에 저장 → ③ 리스트 맨 앞 → ④ 크기 더하기",
-    text: "2번 칸은 비어 있었으니(None) <b>리스트를 새로 만들어 배열 원소로 넣고</b>, 그 리스트에 (user:1, Alice) 노드를 붙입니다. 그리고 LRU 리스트 맨 앞(최근)에도 노드를 붙입니다. 크기는 키 \"user:1\" 6바이트(u·s·e·r·:·1) + 값 \"Alice\" 5바이트 = <b>11바이트</b>입니다. 따옴표는 세지 않습니다." });
+    text: "2번 칸은 비어 있었으니(None) <b>리스트를 새로 만들어 배열 원소로 넣고</b>, 그 리스트에 (user:1, Record) 노드를 붙입니다. 값 \"Alice\"는 이 Record 안에 들어 있습니다(아래 Record 표). 그리고 LRU 리스트 맨 앞(최근)에도 노드를 붙입니다. 크기는 키 \"user:1\" 6바이트(u·s·e·r·:·1) + 값 \"Alice\" 5바이트 = <b>11바이트</b>입니다. 따옴표는 세지 않습니다." });
   add({ ch: 1, termAdd: ['SET user:2 "Bob"', "OK"], b: { 2: [["user:1", "Alice"]], 3: [["user:2", "Bob"]] }, list: ["user:2", "user:1"], used: 20, sz: SZ("user:2", "Bob"),
     calc: calc("user:2", 8, 3), hot: { bucket: 3, list: ["user:2"], meter: true }, chips: ["hash", "list", "mem"],
     title: "SET user:2 → 3번 칸, 리스트 맨 앞",
@@ -663,7 +687,7 @@ code, .mono { font-family: var(--mono); }
           if (s.hot.chainNew === kv[0]) extra = " chit";
         }
         return '<div class="hn' + (leave ? " leave" : "") + extra + cls(kv[0], s, "hash") + '" data-k="b:' + kv[0] + '"><b>' + esc(kv[0]) +
-          "</b><small>" + esc(kv[1]) + "</small>" + tag + (s.exp[kv[0]] !== undefined && !leave ? "<em>만료 " + fmtT(s.exp[kv[0]]) + "</em>" : "") + "</div>";
+          '</b><span class="rp">Record</span>' + tag + "</div>";
       };
       const inner = hasList
         ? '<span class="sn">head</span>' + items.map((kv) => node(kv, false)).join("") + (leaving[i] || []).map((kv) => node(kv, true)).join("") + '<span class="sn">tail</span>'
@@ -797,15 +821,39 @@ code, .mono { font-family: var(--mono); }
   }
   function renderRec(s, prev) {
     const list = recsOf(s, prev);
-    $("recs").innerHTML = list.length ? list.map((x) => x.none ? '<div class="recnone">' + x.none + "</div>" : recHTML(x.r, x.old, x.st, x.gone, s)).join("")
-      : '<div class="recnone">이 단계에서 다루는 키가 없어요. 키를 쓰는 명령이 오면 그 키의 Record가 여기 나와요.</div>';
-    const fk = list.find((x) => x.r && !x.gone);
+    const focus = list.find((x) => x.r && !x.gone) || null;
+    const fk = focus ? focus.r.k : null;
+    const notes = list.filter((x) => x.none).map((x) => '<p class="recnote">' + x.none + "</p>").join("");
+    // 지금 해시맵에 있는 모든 Record (칸 번호 순서) + 이번 단계에 지워진 Record
+    const rows = [];
+    for (let i = 0; i < s.cap; i++) (s.b[i] || []).forEach((kv) => {
+      const k = kv[0], r = recData(s, k), x = list.find((y) => y.r && !y.gone && y.r.k === k);
+      rows.push({ r: r, old: x ? x.old : (prev && prev.store === s.store ? recData(prev, k) : null), st: x ? x.st : "그대로", focus: k === fk });
+    });
+    list.filter((x) => x.gone).forEach((x) => rows.push({ r: x.r, st: x.st, gone: true }));
+    let shown = rows;
+    let more = "";
+    if (s.dim && rows.length > 2) { shown = rows.filter((x) => x.focus || x.gone); more = '<div class="recmore">그 밖의 Record ' + (rows.length - shown.length) + "개는 이 장면에서 생략 (칸 번호 계산만 봅니다)</div>"; }
+    const pos = (r) => s.dim || r.pos < 0 ? "–" : r.pos === 0 ? "맨 앞" : r.pos === s.list.length - 1 ? "맨 뒤" : "앞에서 " + (r.pos + 1) + "번째";
+    const td = (html, changed) => "<td" + (changed ? ' class="chg"' : "") + ">" + html + "</td>";
+    const body = shown.map((x) => {
+      const r = x.r, o = x.focus ? x.old : null, c = (f) => !!o && JSON.stringify(o[f]) !== JSON.stringify(r[f]);
+      const cls = x.gone ? "gone" : x.focus ? "focus" : "idle";
+      return '<tr class="' + cls + '">' + td(r.bucket + "번") + td("<code>" + esc(r.k) + "</code>") +
+        td('<code>"' + esc(r.v) + '"</code>', c("v")) + td("<code>" + (r.kb + r.vb) + "</code><small>" + r.kb + "+" + r.vb + "</small>", c("v")) +
+        td("<code>" + (r.exp === undefined ? "None" : fmtT(r.exp)) + "</code>", c("exp")) +
+        td(x.gone ? "<code>●</code><small>노드도 뗌</small>" : '<code class="dot">●</code><small>' + (s.dim || r.pos < 0 ? "이 장면은 리스트 생략" : "→ " + esc(r.k) + " 노드 (" + pos(r) + ")") + "</small>", c("pos")) +
+        '<td class="st">' + (x.focus || x.gone ? x.st : "그대로") + "</td></tr>";
+    }).join("");
+    const table = shown.length ? '<div class="rwrap"><table class="rtab"><thead><tr><th>칸</th><th>키</th><th class="r">value</th><th class="r">size</th><th class="r">expire_at</th><th class="r">lru_node</th><th>이번 단계</th></tr></thead><tbody>' + body + "</tbody></table></div>" + more : "";
+    $("recs").innerHTML = notes + (table || (notes ? "" : '<p class="recnote">해시맵이 비어 있어서 Record가 하나도 없어요. SET을 하면 키마다 Record가 하나씩 생겨요.</p>'));
     document.querySelectorAll(".ln.ptr, .hn.rsel").forEach((e) => e.classList.remove("ptr", "rsel"));
     if (fk) {
-      const ln = document.querySelector('.ln[data-k="l:' + fk.r.k + '"]'); if (ln && !ln.classList.contains("leave")) ln.classList.add("ptr");
-      const hn = document.querySelector('.hn[data-k="b:' + fk.r.k + '"]'); if (hn && !hn.classList.contains("leave")) hn.classList.add("rsel");
+      const ln = document.querySelector('.ln[data-k="l:' + fk + '"]'); if (ln && !ln.classList.contains("leave")) ln.classList.add("ptr");
+      const hn = document.querySelector('.hn[data-k="b:' + fk + '"]'); if (hn && !hn.classList.contains("leave")) hn.classList.add("rsel");
     }
   }
+
 
   // FLIP: 같은 키의 위치를 패널 기준으로 비교해서 움직임을 보여 준다
   function capture() {
