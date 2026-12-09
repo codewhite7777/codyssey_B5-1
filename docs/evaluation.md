@@ -98,7 +98,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `_insert_new`, `_find_node`, `remove`
 
-**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-30) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
+**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-40) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
 
 ![충돌과 체이닝](images/collision.svg)
 
@@ -120,7 +120,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `put`, `_resize`
 
-**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-37) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
+**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-47) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
 
 ![버킷 2배 확장](images/hash_resize.svg)
 
@@ -172,7 +172,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`min_heap.py`](../mini_redis/min_heap.py), [`store.py`](../mini_redis/store.py) `_remove_expired_keys`
 
-**직접 확인**: [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-23) (나중에 넣은 3.1초가 10.0초보다 위로 올라감) · 테스트 `test_pop_in_order`
+**직접 확인**: 애니메이션 [힙 구조](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-27) (배열 하나를 부모 `(i-1)//2`, 자식 `2i+1`, `2i+2`로 읽으면 트리) · [넣기](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) (2.3초가 [3] → [1] → [0]으로 올라감) · [꺼내기](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-33) (맨 끝을 [0]에 놓고 작은 자식과 바꾸며 내려감) · 테스트 `test_pop_in_order`
 
 ![최소 힙](images/min_heap.svg)
 
@@ -187,6 +187,8 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 | SET으로 덮어써서 expire_at = None | 버림 (키는 살아 있음) |
 | EXPIRE를 다시 걸어 시각이 다름 | 버림 (새 항목이 따로 있음) |
 | DEL로 Record가 없음 | 버림 |
+
+▶ [애니메이션: 낡은 항목을 꺼내서 버리는 장면](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-38) (EXPIRE를 다시 걸어 남은 (10.0, user:4)를 10.5초에 꺼냈는데 Record가 없어서 버림)
 
 ### Q. 메모리 초과 시 eviction 흐름을 단계별로? (used_memory 산정/갱신, LRU 제거, evicted_keys 증가)
 

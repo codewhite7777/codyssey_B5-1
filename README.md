@@ -110,9 +110,9 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 |---|---|---|
 | 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-17) |
 | 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, [애니메이션 1. 저장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-3) |
-| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-30) (한 칸에 노드 3개) |
-| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-37) (8칸 → 16칸) |
-| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-22) |
+| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-40) (한 칸에 노드 3개) |
+| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-47) (8칸 → 16칸) |
+| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [애니메이션 힙 구조](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-27) (배열을 트리로 읽기) · [넣기](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) · [꺼내기](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-33) |
 | String 명령어 6개, Redis 스타일 출력 | [`store.py`](mini_redis/store.py) + [`cli.py`](mini_redis/cli.py) `execute` | [2단계](#2단계-string-명령어--해시맵) `01_string` |
 | 키 기반 명령 전에 만료 확인 | `MiniRedis._get_alive_record` | [4단계](#4단계-ttl-만료) |
 | SET 덮어쓰기 → TTL 초기화 | `MiniRedis.set` (`expire_at = None`) | [4단계](#4단계-ttl-만료), `test_set_overwrite_clears_ttl` |
@@ -175,7 +175,7 @@ mini-redis> exit
 
 ### 2단계. String 명령어 + 해시맵
 
-SET, GET, DEL, EXISTS, DBSIZE, KEYS가 규칙대로 출력되는지 봅니다. · 평가: [항목 1 String](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 2 해시 함수](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-30) · [칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-37)
+SET, GET, DEL, EXISTS, DBSIZE, KEYS가 규칙대로 출력되는지 봅니다. · 평가: [항목 1 String](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 2 해시 함수](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-40) · [칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-47)
 
 ![해시 테이블 조립도](docs/images/hashtable_anatomy.svg)
 
@@ -307,7 +307,7 @@ DEL(key):  # 키를 지우는 명령
         해시맵에서 key 제거  # 그 칸 리스트에서 키의 노드를 뗌 (HashMap.remove)
         LRU에서 record의 노드 제거  # Record가 들고 있던 주소로 바로 뗌 (remove_node)
         used_memory -= record.size  # 그 키의 크기만큼 메모리를 줄임
-        힙의 만료 알림은 그대로 둠  # 힙 가운데를 찾는 건 O(n)이라, 나중에 꺼낼 때 버림 (4-6)
+        힙의 (만료 시각, 키) 항목은 그대로 둠  # 힙 가운데를 찾는 건 O(n)이라, 나중에 꺼낼 때 버림 (4-6)
     return 1  # 지웠으니 1
 
 ※ 만료로 지울 때와 LRU로 지울 때도 같은 _delete를 거칩니다
@@ -617,7 +617,7 @@ mini-redis> TTL a
 (integer) 99
 ```
 
-- `EXPIRE a 100`: 만료 시각 = 지금 + 100초를 Record에 적고, 힙에 (만료 시각, a) 알림을 넣음 → `1`
+- `EXPIRE a 100`: 만료 시각 = 지금 + 100초를 Record에 적고, 힙에 (만료 시각, a) 튜플을 넣음 → `1`
 - `TTL a`: 남은 99.99…초에서 소수점을 버림 → `99`
 
 <details>
@@ -656,7 +656,7 @@ mini-redis> TTL a
 (integer) -1
 ```
 
-- `SET a 2`: 덮어쓰면 만료가 지워짐 (힙에 있던 알림은 낡은 것으로 남음)
+- `SET a 2`: 덮어쓰면 만료가 지워짐 (힙에 있던 (시각, a) 항목은 낡은 항목으로 남음)
 - `TTL a`: 다시 `-1`
 
 **4-4. 0 이하면 즉시 삭제**
@@ -709,9 +709,9 @@ _remove_expired_keys():  # GET, SET, DEL, EXISTS, EXPIRE, TTL, DBSIZE, KEYS, INF
     while 힙이 비어 있지 않고 힙 맨 위 시각 ≤ now:  # 가장 빠른 만료가 지났으면 계속
         (시각, 키) = 힙.pop()  # 맨 위를 꺼내고, 맨 끝 값을 맨 위로 올려 아래로 내림 (_heapify_down)
         record = 해시맵에서 키 찾기  # 힙은 키 이름만 알아서, 해시맵으로 Record를 찾음
-        if record가 있고 record.expire_at == 시각:  # Record의 만료 시각과 같으면 진짜 만료 알림
+        if record가 있고 record.expire_at == 시각:  # Record의 만료 시각과 같으면 진짜 만료
             _delete(키)  # 해시맵, LRU, used_memory에서 지움
-        else: 버림  # 낡은 알림 (덮어쓰기, EXPIRE 재설정, DEL 이후)
+        else: 버림  # 낡은 항목 (덮어쓰기, EXPIRE 재설정, DEL 이후)
     # 맨 위가 아직 안 지났으면 나머지도 전부 안 지난 것 → 멈춤
 
 이 줄:  힙 맨 위 (3.1초, user:2) ≤ 지금 → 꺼냄 → Record 시각도 3.1 → user:2 삭제

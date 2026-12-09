@@ -136,7 +136,30 @@ code, .mono { font-family: var(--mono); }
 @keyframes zout { from { opacity: 1; } to { opacity: 0; } }
 .zmv { animation: zmv .8s cubic-bezier(.3,.7,.3,1) var(--d, 0s) both; }
 @keyframes zmv { from { transform: translate(var(--fx), var(--fy)); } to { transform: translate(var(--tx), var(--ty)); } }
-@media (prefers-reduced-motion: reduce) { .za-in, .za-out, .zmv, .ztree .run { animation-duration: .01s !important; animation-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .za-in, .za-out, .zmv, .ztree .run, .hzk { animation-duration: .01s !important; animation-delay: 0s !important; } }
+/* 힙 확대 그림 */
+.hz-slot { fill: none; stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.hz-edge { stroke: var(--heap); stroke-width: 1.5; stroke-opacity: .55; }
+.hz-cellb { fill: none; stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.hz-cell { fill: none; stroke: var(--heap); stroke-width: 1.6; }
+.hz-ix { fill: var(--sub); font-family: var(--mono); font-size: 11px; }
+.hz-c { fill: var(--heap-bg); stroke: var(--heap); stroke-width: 1.6; }
+.hz-t { fill: var(--heap); font-family: var(--font); font-size: 12.5px; font-weight: 700; }
+.hz-k { fill: var(--sub); font-family: var(--mono); font-size: 10px; }
+.hz-ch { fill: var(--paper); stroke: var(--heap); stroke-width: 1.5; }
+.hz-ch.del { fill: var(--bad-bg); stroke: var(--bad); }
+.hz-ch.stale { fill: var(--bg); stroke: var(--faint); stroke-dasharray: 4 3; }
+.hz-ct { fill: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+.hz-ring { fill: none; stroke: var(--cmd); stroke-width: 2.4; }
+.hz-ring.dash { stroke-dasharray: 5 4; stroke-width: 1.8; }
+.hz-ring.stale { stroke: var(--faint); stroke-dasharray: 4 3; stroke-width: 1.8; }
+.hz-m { fill: var(--ink); font-family: var(--font); font-size: 12.5px; }
+.hz-m.good { fill: var(--hash); font-weight: 700; } .hz-m.bad { fill: var(--bad); font-weight: 700; }
+.hz-v { fill: var(--cmd); font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.hz-cap { fill: var(--sub); font-family: var(--font); font-size: 11.5px; }
+.hzc .ztree { font-size: 10.5px; line-height: 1.3; }
+.hzc .ztree > div { white-space: normal; }
+.hzc.zcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 /* stage */
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 10px 14px; align-items: start; }
@@ -214,18 +237,25 @@ code, .mono { font-family: var(--mono); }
 .ln + .ln::before { content: "↔"; font-size: 12px; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); color: var(--sub); font-family: var(--font); font-weight: 400; }
 .lcap { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 2px; }
 
-/* heap */
-.htree { position: relative; height: 162px; }
+/* heap: 왼쪽 = 배열을 트리로 읽은 그림, 오른쪽 = 실제 배열 self._items */
+.hwrap { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.htree { position: relative; height: 196px; flex: 1 1 150px; min-width: 150px; }
 .htree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .htree svg line { stroke: var(--faint); stroke-width: 1.5; }
-.hc { position: absolute; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%; border: 1.5px solid var(--heap);
+.hc { position: absolute; width: 50px; height: 50px; margin-left: -25px; border-radius: 50%; border: 1.5px solid var(--heap);
   background: var(--paper); display: grid; place-content: center; text-align: center; line-height: 1.15; }
-.hc b { font-size: 14px; color: var(--heap); font-variant-numeric: tabular-nums; }
-.hc small { font-family: var(--mono); font-size: 11px; color: var(--sub); }
+.hc b { font-size: 13px; color: var(--heap); font-variant-numeric: tabular-nums; }
+.hc small { font-family: var(--mono); font-size: 10px; color: var(--sub); }
+.hc.stale { border-style: dotted; opacity: .55; }
+.hc.expired::after { display: none; }
 .hc.top { background: var(--heap-bg); }
 .hempty { height: 140px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
-.harr { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-.ha { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-family: var(--mono); font-size: 12px; }
+.harr { display: grid; gap: 4px; flex: 0 0 auto; }
+.hal { font-family: var(--mono); font-size: 11px; color: var(--sub); }
+.ha { position: relative; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
+.ha em { font-style: normal; font-family: var(--font); font-size: 10.5px; font-weight: 700; margin-left: 5px; }
+.ha.exp { border-color: var(--bad); border-style: dashed; } .ha.exp em { color: var(--bad); }
+.ha.stale { color: var(--sub); border-style: dashed; } .ha.stale em { color: var(--sub); }
 .ha i { font-style: normal; color: var(--faint); margin-right: 4px; }
 .ha.top { border-color: var(--heap); color: var(--heap); font-weight: 700; }
 
@@ -248,7 +278,7 @@ code, .mono { font-family: var(--mono); }
 .hc.hot-el { box-shadow: 0 0 0 3px var(--heap-bg), 0 0 0 4.5px var(--heap); }
 .bad-el { border-color: var(--bad) !important; background: var(--bad-bg) !important; color: var(--bad) !important; }
 .expired { border-style: dashed !important; opacity: .55; }
-.expired::after { content: "만료 시각 지남"; position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); white-space: nowrap;
+.expired::after { content: "만료 지남"; position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); white-space: nowrap;
   font-size: 10.5px; font-family: var(--font); font-weight: 700; color: var(--bad); }
 .hn.expired::after { display: none; }
 .leave { animation: leave .5s ease-in forwards; pointer-events: none; }
@@ -367,6 +397,315 @@ code, .mono { font-family: var(--mono); }
   "use strict";
   const CH = ["시작", "1. 저장", "2. LRU 제거", "3. TTL 만료", "4. 충돌", "5. 칸 확장", "정리"];
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- 확대 그림: 힙 (배열 self._items 와, 그 배열을 트리로 읽은 그림을 함께 움직인다) ----------
+  // 움직임은 아래 시뮬레이터가 min_heap.py / store.py 와 같은 순서로 만든다.
+  // push: append → _heapify_up,  pop: top = [0] → last = pop() → [0] = last → _heapify_down
+  // 시간표는 @keyframes 로 바꿔 넣어서, [일시 멈춤]/[다시 보기]가 다른 확대 그림과 똑같이 동작한다.
+  const fmtE = (e) => "(" + e[0].toFixed(1) + ", " + e[1] + ")";
+  function heapZoomHTML(kind) {
+    const C = HZ[kind];
+    const TS = [[190, 28], [100, 82], [280, 82], [55, 136]];          // 트리 칸 중심 (0 ~ 3번)
+    const CWD = 104, CHH = 28, AY = 178, AX = (i) => 16 + i * 108;     // 배열 칸
+    const HOLD = [600, 8];                                            // 꺼낸 값(top) 자리
+    const MOVE = 0.8, STEP = 1.2, EZ = "cubic-bezier(.4,0,.2,1)";
+    let T = 0.5;
+    const kfs = []; let kn = 0;
+    const tr = (init) => ({ s: [[0, init]], cur: init,
+      go(t, d, st, mid) {
+        const last = this.s[this.s.length - 1][0]; t = Math.max(t, last + 0.001);
+        this.s.push([t, this.cur]); if (mid) this.s.push([t + d / 2, mid]); this.s.push([t + d, st]); this.cur = st; return this; } });
+    const anim = (track, toCss, end) => {
+      const name = "hz" + kind + "_" + (++kn);
+      const stops = track.s.concat([[end, track.cur]]);   // 100%가 없으면 원래 값으로 돌아가 버리므로 끝 상태를 꼭 넣는다
+      kfs.push("@keyframes " + name + "{" + stops.map((p) => Math.min(100, p[0] / end * 100).toFixed(3) + "%{" + toCss(p[1]) + ";animation-timing-function:" + EZ + "}").join("") + "}");
+      return "animation:" + name + " " + end.toFixed(2) + "s linear both";
+    };
+    const pos = (st) => "transform:translate(" + st.x + "px," + st.y + "px);opacity:" + st.o;
+    const opa = (st) => "opacity:" + st.o;
+    // 화면 요소 (시간표는 마지막에 한꺼번에 @keyframes 로)
+    const items = [], wins = [], lits = {};
+    const vis = (t0, draw) => { const w = { t0: t0, t1: null, draw: draw }; wins.push(w); return w; };
+    const slots = {};   // 같은 자리 글자는 새 글자가 나오면 이전 것을 지운다
+    const put = (slot, draw) => { if (slots[slot]) slots[slot].t1 = T; slots[slot] = vis(T, draw); };
+    const clear = (slot) => { if (slots[slot]) { slots[slot].t1 = T; slots[slot] = null; } };
+    const text = (x, y, lines, cls) => [].concat(lines).map((l, i) => '<text class="' + (cls || "hz-m") + '" x="' + x + '" y="' + (y + i * 18) + '">' + l + "</text>").join("");
+    const say = (lines, cls) => put("msg", text(452, 132, lines, cls));
+    const sayS = (lines, cls) => put("smsg", text(452, 198, lines, cls || "hz-m s"));
+    const setVar = (row, v) => put("v" + row, text(452, 70 + row * 18, v, "hz-v"));
+    const setLen = (n) => put("len", text(16, 223, "self._items (배열) · len = " + n, "hz-cap"));
+    const ringT = (i) => '<circle class="hz-ring" cx="' + TS[i][0] + '" cy="' + TS[i][1] + '" r="27"/><rect class="hz-ring" x="' + (AX(i) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>';
+    const ring = (list) => put("ring", list.map(ringT).join(""));
+    const lit = (id) => { (lits[id] = lits[id] || []).push(T); };
+    // 배열 칸(실제로 있는 칸 = 진하게)과 트리 선(그 칸이 있을 때만)
+    const cellTr = [0, 1, 2, 3].map((i) => tr({ o: i < C.init.length ? 1 : 0 }));
+    const edgeTr = [0, 1, 2, 3].map((i) => tr({ o: i > 0 && i < C.init.length && !C.build ? 1 : 0 }));
+    // 항목: 트리 노드 + 배열 칸 안의 튜플, 같은 시각에 같이 움직인다
+    const mkItem = (e, i) => ({ e: e,
+      tn: tr(C.build ? { x: AX(i) + CWD / 2, y: AY + CHH / 2, o: 0 } : { x: TS[i][0], y: TS[i][1], o: 1 }),
+      ch: tr({ x: AX(i), y: AY, o: 1 }) });
+    let arr = C.init.map(mkItem); arr.forEach((it) => items.push(it));
+    const lt = (a, b) => a.e[0] < b.e[0] || (a.e[0] === b.e[0] && a.e[1] < b.e[1]);
+    const moveTo = (it, i, arc) => {
+      it.tn.go(T, MOVE, { x: TS[i][0], y: TS[i][1], o: 1 });
+      it.ch.go(T, MOVE, { x: AX(i), y: AY, o: 1 }, arc ? { x: (it.ch.cur.x + AX(i)) / 2, y: AY + arc, o: 1 } : null);
+    };
+    const swap = (i, j) => { const a = arr[i], b = arr[j]; moveTo(a, j, -18); moveTo(b, i, 18); arr[i] = b; arr[j] = a; };
+    const cellOn = (i, on) => { cellTr[i].go(T, 0.3, { o: on ? 1 : 0 }); if (i > 0) edgeTr[i].go(T, 0.3, { o: on ? 1 : 0 }); };
+
+    // ---- push: append → _heapify_up ----
+    function push(e) {
+      const i = arr.length;
+      lit("append");
+      const it = { e: e, tn: tr({ x: TS[i][0], y: TS[i][1] - 18, o: 0 }), ch: tr({ x: AX(i) + 40, y: AY, o: 0 }) };
+      items.push(it); arr.push(it);
+      it.tn.go(T, MOVE, { x: TS[i][0], y: TS[i][1], o: 1 }); it.ch.go(T, MOVE, { x: AX(i), y: AY, o: 1 });
+      cellOn(i, true); setLen(arr.length); ring([i]);
+      say(["append: 배열 맨 끝 [" + i + "]에 넣음"]);
+      T += STEP;
+      lit("call"); setVar(0, "index = " + i); say(["_heapify_up(" + i + ") 호출"]); T += STEP;
+      let idx = i;
+      while (true) {
+        lit("while");
+        if (idx === 0) { clear("ring"); clear("v1"); say(["index = 0 → while 조건 거짓", "맨 위에 도착, 끝"], "hz-m good"); T += STEP; break; }
+        T += 0.5;
+        const p = (idx - 1) >> 1;
+        lit("parent"); setVar(1, "parent = (" + idx + " − 1) // 2 = " + p); ring([idx, p]); say(["부모 칸 계산"]); T += STEP;
+        lit("if");
+        if (lt(arr[idx], arr[p])) {
+          say([arr[idx].e[0].toFixed(1) + " < " + arr[p].e[0].toFixed(1) + " → 예, 부모보다 작음"], "hz-m good"); T += STEP;
+          lit("swap"); swap(idx, p); say(["_swap(" + idx + ", " + p + "): 두 칸을 맞바꿈"]); T += STEP;
+          idx = p; setVar(0, "index = " + idx); clear("v1"); T += 0.6;
+        } else {
+          say([arr[idx].e[0].toFixed(1) + " < " + arr[p].e[0].toFixed(1) + " → 아니요", "부모보다 크니 그대로, break"]); T += STEP;
+          lit("break"); clear("ring"); T += STEP * 0.6; break;
+        }
+      }
+    }
+    // ---- pop: top = [0] → last = pop() → [0] = last → _heapify_down ----
+    function pop() {
+      const n = arr.length, top = arr[0];
+      lit("p_top"); ring([0]);
+      top.ch.go(T, MOVE, { x: HOLD[0], y: HOLD[1], o: 1 }); top.tn.go(T, MOVE, { x: TS[0][0], y: TS[0][1] - 14, o: 0 });
+      put("hold", '<text class="hz-cap" x="452" y="26">top = 꺼낸 값 →</text>');
+      say(["top = self._items[0]", "맨 위 " + fmtE(top.e) + "를 챙김"]); T += STEP;
+      lit("p_last");
+      if (n === 1) { cellOn(0, false); setLen(0); clear("ring"); say(["마지막 하나였으니 배열이 빔"]); T += STEP; arr = []; return top; }
+      const last = arr[n - 1];
+      last.ch.go(T, 0.5, { x: AX(n - 1), y: AY - 16, o: 1 });
+      cellOn(n - 1, false); setLen(n - 1); ring([n - 1]);
+      setVar(0, "last = " + fmtE(last.e));
+      say(["last = self._items.pop()", "맨 끝 [" + (n - 1) + "]을 배열에서 뺌"]); T += STEP;
+      lit("p_set0"); moveTo(last, 0); ring([0]);
+      say(["self._items[0] = last", "빈 맨 위 [0]에 last를 놓음"]); T += STEP;
+      arr = [last].concat(arr.slice(1, n - 1));
+      lit("p_down"); say(["_heapify_down(0): 아래로 내려 보내기"]); T += STEP * 0.8;
+      let idx = 0; const count = arr.length;
+      while (true) {
+        const l = 2 * idx + 1, r = 2 * idx + 2;
+        lit("d_lr"); setVar(0, "index = " + idx); setVar(1, "left = 2·" + idx + "+1 = " + l + ",  right = " + r); clear("v2");
+        say(["자식 칸 계산 (개수 count = " + count + ")"]); T += STEP;
+        if (l >= count) {
+          lit("d_l"); ring([idx]); say(["left = " + l + " ≥ count " + count + " → 자식 없음"]); T += STEP;
+          lit("d_brk"); clear("ring"); say(["smallest == index → break, 끝"], "hz-m good"); T += STEP; break;
+        }
+        let sm = idx;
+        lit("d_l"); ring(r < count ? [idx, l, r] : [idx, l]);
+        if (lt(arr[l], arr[sm])) { say(["left [" + l + "] " + arr[l].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → smallest = " + l]); sm = l; }
+        else say(["left [" + l + "] " + arr[l].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → 아니요"]);
+        setVar(2, "smallest = " + sm); T += STEP;
+        lit("d_r");
+        if (r < count) {
+          if (lt(arr[r], arr[sm])) { say(["right [" + r + "] " + arr[r].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → smallest = " + r]); sm = r; }
+          else say(["right [" + r + "] " + arr[r].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → 아니요"]);
+        } else say(["right = " + r + " ≥ count " + count + " → 없음"]);
+        setVar(2, "smallest = " + sm); T += STEP;
+        if (sm === idx) { lit("d_brk"); clear("ring"); say(["smallest == index → break, 끝"], "hz-m good"); T += STEP; break; }
+        lit("d_swap"); ring([idx, sm]); swap(idx, sm); say(["_swap(" + idx + ", " + sm + ") → index = " + sm]); T += STEP;
+        idx = sm;
+      }
+      return top;
+    }
+    // ---- Store._remove_expired_keys ----
+    function cleanup() {
+      put("snow", text(452, 176, "now = " + C.now.toFixed(1) + "초", "hz-v"));
+      if (!C.cont) { lit("s_now"); T += STEP * 0.8; }
+      let round = 0;
+      while (true) {
+        lit("s_while");
+        if (!arr.length) { sayS(["힙이 비었음 → 반복 끝"]); T += STEP; break; }
+        ring([0]);
+        const t0 = arr[0].e[0];
+        if (!(t0 <= C.now)) {
+          sayS(["peek()[0] = " + t0.toFixed(1) + " ≤ " + C.now.toFixed(1) + " → 아니요", "맨 위가 안 지났으니 나머지도 안 지남 → 멈춤"], "hz-m s good"); T += STEP * 1.6; clear("ring"); break;
+        }
+        sayS(["peek()[0] = " + t0.toFixed(1) + " ≤ " + C.now.toFixed(1) + " → 예, 꺼냄"]); T += STEP;
+        lit("s_pop"); clear("smsg");
+        const top = pop();
+        clear("msg"); clear("v0"); clear("v1"); clear("v2");
+        const key = top.e[1], rec = C.rec[key];
+        lit("s_get");
+        sayS(['record = self._data.get("' + key + '")', rec === undefined ? "→ None (해시맵에 이 키가 없음)" : "→ Record, expire_at = " + rec.toFixed(1)]); T += STEP;
+        lit("s_if");
+        if (rec !== undefined && rec === top.e[0]) {
+          sayS([rec.toFixed(1) + " == " + top.e[0].toFixed(1) + " → 진짜 만료", '_delete("' + key + '") → 키를 지움'], "hz-m s bad");
+          lit("s_del"); top.mark = { t: T, c: "del" }; top.ch.go(T + 1.4, 0.6, { x: HOLD[0], y: HOLD[1] + 6, o: 0 });
+        } else {
+          sayS(["record가 None → 조건이 거짓", "키는 건드리지 않고, 꺼낸 항목만 버림"], "hz-m s good");
+          top.mark = { t: T, c: "stale" }; top.ch.go(T + 1.4, 0.6, { x: HOLD[0], y: HOLD[1] + 6, o: 0 });
+        }
+        T += STEP * 1.6; clear("hold");
+        if (C.rounds && ++round >= C.rounds) { sayS(["다음 바퀴는 다음 장면에서"]); T += STEP; break; }
+      }
+    }
+
+    // ---- 시나리오 실행 ----
+    if (C.build) {
+      setLen(arr.length);
+      say(["힙에 실제로 저장된 것은 이 배열 하나"]); T += STEP;
+      arr.forEach((it, i) => {
+        lit(i === 0 ? "s0" : "s1"); ring([i]);
+        it.tn.go(T, MOVE, { x: TS[i][0], y: TS[i][1], o: 1 });
+        if (i > 0) edgeTr[i].go(T + MOVE * 0.6, 0.3, { o: 1 });
+        say(i === 0 ? ["[0] = 맨 위 (부모가 없음)"] : ["[" + i + "]의 부모 = (" + i + " − 1) // 2 = 0"]);
+        T += STEP * 1.2;
+      });
+      lit("s2"); ring([0, 1, 2]); say(["[0]의 자식 = 2·0+1 = 1,  2·0+2 = 2"]); T += STEP * 1.2;
+      lit("s3"); ring([0, 1]); say(["규칙: 부모 ≤ 자식", arr[0].e[0].toFixed(1) + " ≤ " + arr[1].e[0].toFixed(1) + " ✓"], "hz-m good"); T += STEP;
+      ring([0, 2]); say(["규칙: 부모 ≤ 자식", arr[0].e[0].toFixed(1) + " ≤ " + arr[2].e[0].toFixed(1) + " ✓"], "hz-m good"); T += STEP;
+      lit("s4"); ring([0]); say(["그래서 가장 작은 값은 늘 [0]", "peek()는 [0]만 봄 → O(1)"], "hz-m good"); T += STEP * 1.3;
+      clear("ring"); put("next", '<circle class="hz-ring dash" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring dash" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>');
+      lit("s1"); say(["다음에 넣으면 맨 끝 [3]", "부모 = (3 − 1) // 2 = 1"]); T += STEP * 1.4;
+    }
+    if (C.push) { push(C.push); put("stale", '<circle class="hz-ring stale" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring stale" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>'); }
+    if (C.now !== undefined) cleanup();
+    if (C.end) { say(C.end, "hz-m good"); T += STEP * 1.5; }
+    const END = T + 0.5;
+
+    // ---- 그리기 ----
+    let g = "";
+    // 트리 칸(점선 동그라미)과 [번호], 배열 칸(점선 네모)과 [번호]
+    const lab = [[-34, -16], [-40, -18], [28, -18], [-40, -16]];
+    for (let i = 0; i < 4; i++) {
+      g += '<circle class="hz-slot" cx="' + TS[i][0] + '" cy="' + TS[i][1] + '" r="22"/><text class="hz-ix" x="' + (TS[i][0] + lab[i][0]) + '" y="' + (TS[i][1] + lab[i][1]) + '">[' + i + "]</text>";
+      if (i > 0) { const p = TS[(i - 1) >> 1]; g += '<line class="hz-edge hzk" style="' + anim(edgeTr[i], opa, END) + '" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + TS[i][0] + '" y2="' + TS[i][1] + '"/>'; }
+      g += '<rect class="hz-cellb" x="' + AX(i) + '" y="' + AY + '" width="' + CWD + '" height="' + CHH + '" rx="6"/><rect class="hz-cell hzk" style="' + anim(cellTr[i], opa, END) + '" x="' + AX(i) + '" y="' + AY + '" width="' + CWD + '" height="' + CHH + '" rx="6"/>' +
+        '<text class="hz-ix" x="' + (AX(i) + CWD / 2) + '" y="' + (AY - 5) + '" text-anchor="middle">[' + i + "]</text>";
+    }
+    if (!C.build) g += '<text class="hz-cap" x="452" y="52">지역 변수</text>';
+    // 글자·강조 (보이는 시간 창)
+    wins.forEach((w) => {
+      const t = tr({ o: 0 }); t.go(w.t0, 0.25, { o: 1 }); if (w.t1 !== null) t.go(Math.max(w.t1, w.t0 + 0.3), 0.2, { o: 0 });
+      g += '<g class="hzk" style="' + anim(t, opa, END) + '">' + w.draw + "</g>";
+    });
+    // 항목 (꺼낸 뒤 표시: 빨강 = 진짜 만료로 삭제, 회색 점선 = 낡은 항목이라 버림)
+    items.forEach((it) => {
+      g += '<g class="hzk" style="' + anim(it.tn, pos, END) + '"><circle class="hz-c" r="22"/><text class="hz-t" y="-1" text-anchor="middle">' + it.e[0].toFixed(1) + '</text><text class="hz-k" y="12" text-anchor="middle">' + it.e[1] + "</text></g>";
+      let mark = "";
+      if (it.mark) { const t = tr({ o: 0 }); t.go(it.mark.t, 0.3, { o: 1 }); mark = '<rect class="hzk hz-ch ' + it.mark.c + '" style="' + anim(t, opa, END) + '" width="' + CWD + '" height="' + CHH + '" rx="6"/>'; }
+      g += '<g class="hzk" style="' + anim(it.ch, pos, END) + '"><rect class="hz-ch" width="' + CWD + '" height="' + CHH + '" rx="6"/>' + mark + '<text class="hz-ct" x="' + CWD / 2 + '" y="19" text-anchor="middle">' + fmtE(it.e) + "</text></g>";
+    });
+    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 228" role="img" aria-label="' + C.title + '">' + g + "</svg></div>";
+    // 코드 줄: 실행되는 순간 밝아진다 (반복문 안의 줄은 여러 번)
+    const lineCss = (id) => {
+      const ts = lits[id] || []; const t = tr({ l: 0, s: 0 });
+      ts.forEach((t0, k) => { const nx = k + 1 < ts.length ? ts[k + 1] : END; const off = Math.min(t0 + 1.0, nx - 0.05);
+        t.go(t0, 0.12, { l: 1, s: 1 }); t.go(Math.max(off - 0.25, t0 + 0.13), 0.25, { l: 0, s: 1 }); });
+      return anim(t, (st) => "opacity:" + (st.s ? 1 : 0.4) + ";background:" + (st.l ? "var(--cmd-bg)" : "transparent") + ";box-shadow:inset " + (st.l ? 3 : 0) + "px 0 0 var(--cmd)", END);
+    };
+    const code = (col) => '<div class="ztree">' + col.map((ln) => ln.f ? '<div class="f">' + ln.f + (ln.n ? "<i>" + ln.n + "</i>" : "") + "</div>"
+      : '<div class="hzk" style="' + lineCss(ln.id) + '">' + ln.c + (ln.n ? "<i>" + ln.n + "</i>" : "") + "</div>").join("") + "</div>";
+    const tree = C.code.length > 1 ? '<div class="zcols hzc">' + C.code.map(code).join("") + "</div>" : '<div class="hzc">' + code(C.code[0]) + "</div>";
+    return "<style>" + kfs.join("") + '</style><div class="zhd"><div class="zh">' + C.title + '</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
+  }
+  const I4 = 4;   // 들여쓰기
+  const sp = (n) => "&nbsp;".repeat(n);
+  const CODE_PUSH = [
+    { f: "MinHeap.push(self, item)", n: "items = self._items" },
+    { id: "append", c: sp(2) + "items.append(item)", n: "맨 끝 칸에 넣음" },
+    { id: "call", c: sp(2) + "self._heapify_up(len(items) - 1)", n: "index = 맨 끝 번호" },
+    { f: "_heapify_up(self, index)" },
+    { id: "while", c: sp(2) + "while index > 0:" },
+    { id: "parent", c: sp(I4) + "parent = (index - 1) // 2", n: "부모 칸 번호" },
+    { id: "if", c: sp(I4) + "if items[index] &lt; items[parent]:" },
+    { id: "swap", c: sp(I4 + 2) + "self._swap(index, parent); index = parent" },
+    { id: "break", c: sp(I4) + "else: break" }];
+  const CODE_POP = [
+    { f: "MinHeap.pop(self)", n: "items = self._items" },
+    { id: "p_top", c: sp(2) + "top = items[0]" },
+    { id: "p_last", c: sp(2) + "last = items.pop()" },
+    { id: "p_set0", c: sp(2) + "if items: items[0] = last" },
+    { id: "p_down", c: sp(I4) + "self._heapify_down(0)" },
+    { f: "_heapify_down(self, index)", n: "count = len(items)" },
+    { id: "d_lr", c: sp(2) + "left = 2*index + 1; right = 2*index + 2; smallest = index" },
+    { id: "d_l", c: sp(2) + "if left &lt; count and items[left] &lt; items[smallest]:<br>" + sp(I4) + "smallest = left" },
+    { id: "d_r", c: sp(2) + "if right &lt; count and items[right] &lt; items[smallest]:<br>" + sp(I4) + "smallest = right" },
+    { id: "d_brk", c: sp(2) + "if smallest == index: break" },
+    { id: "d_swap", c: sp(2) + "self._swap(index, smallest); index = smallest" }];
+  const CODE_CLEAN = [
+    { f: "Store._remove_expired_keys(self)", n: "heap = self._ttl_heap" },
+    { id: "s_now", c: sp(2) + "now = self._clock()" },
+    { id: "s_while", c: sp(2) + "while heap.size() &gt; 0 and heap.peek()[0] &lt;= now:" },
+    { id: "s_pop", c: sp(I4) + "expire_at, key = heap.pop()" },
+    { id: "s_get", c: sp(I4) + "record = self._data.get(key)" },
+    { id: "s_if", c: sp(I4) + "if record is not None and record.expire_at == expire_at:" },
+    { id: "s_del", c: sp(I4 + 2) + "self._delete(key)" }];
+  const H3 = [[3.1, "user:2"], [10.0, "user:4"], [20.2, "user:5"]];
+  const HZ = {
+    struct: { title: "확대 · 힙 = 배열 하나 (self._items), 트리는 그 배열을 읽는 방법", init: H3, build: true,
+      code: [[{ f: "class MinHeap  <i>min_heap.py</i>" },
+        { id: "s0", c: sp(2) + "self._items = []", n: "저장하는 것은 배열 하나뿐. [0] = 맨 위" },
+        { id: "s1", c: sp(2) + "parent = (index - 1) // 2", n: "i번 칸의 부모 (_heapify_up이 씀)" },
+        { id: "s2", c: sp(2) + "left = 2*index + 1; right = 2*index + 2", n: "i번 칸의 자식 (_heapify_down이 씀)" },
+        { id: "s3", c: sp(2) + "부모 ≤ 자식", n: "넣고 뺄 때마다 이 규칙을 지키도록 자리를 바꿈" },
+        { id: "s4", c: sp(2) + "def peek(self): return self._items[0]", n: "가장 빠른 만료 = [0] → O(1)" }]] },
+    up: { title: "확대 · EXPIRE user:4 2 → push: 맨 끝에 넣고 부모와 비교하며 올라가기 (_heapify_up)", init: H3, push: [2.3, "user:4"],
+      end: ["맨 끝 (10.0, user:4)는 Record의 2.3과 달라서", "이제 낡은 항목 (지우지 않고 그대로 둠)"], code: [CODE_PUSH] },
+    pop1: { title: "확대 · GET user:2 → 먼저 _remove_expired_keys, 첫 바퀴 (pop → _heapify_down)", init: [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]],
+      now: 3.5, rec: { "user:4": 2.3 }, rounds: 1, code: [CODE_CLEAN, CODE_POP] },
+    pop2: { title: "확대 · 둘째 바퀴 (user:2), 그리고 멈춤", init: [[3.1, "user:2"], [10.0, "user:4"], [20.2, "user:5"]],
+      now: 3.5, rec: { "user:2": 3.1 }, cont: true, code: [CODE_CLEAN, CODE_POP] },
+    stale: { title: "확대 · 10.5초 TTL user:5 → 먼저 정리: 낡은 항목 (10.0, user:4)를 꺼내서 버림", init: [[10.0, "user:4"], [20.2, "user:5"]],
+      now: 10.5, rec: {}, code: [CODE_CLEAN, CODE_POP] } };
+
+  // ---------- 확대 그림: EXPIRE가 만료 시각을 Record와 힙 두 곳에 적는 순간 ----------
+  function zoomExpireHTML() {
+    const RX = 16, RY = 40, AXS = 470, AYS = 150;
+    let g = "";
+    // Record (해시맵 5번 칸의 user:4)
+    g += '<rect class="z-rec" x="' + RX + '" y="' + RY + '" width="270" height="132" rx="10"/>' +
+      '<text class="z-h" x="' + (RX + 14) + '" y="' + (RY + 22) + '">record = 5번 칸 user:4의 Record</text>' +
+      [["value", '"Dan"'], ["size", "9"]].map((f, i) => '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 46 + i * 20) + '">' + f[0] + '</text><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 46 + i * 20) + '">' + f[1] + "</text>").join("") +
+      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 86) + '">expire_at</text>' +
+      '<text class="z-t za-out" style="--d:1.6s" x="' + (RX + 110) + '" y="' + (RY + 86) + '">None</text>' +
+      '<g class="za-in" style="--d:1.6s"><rect class="hz-ring" x="' + (RX + 102) + '" y="' + (RY + 71) + '" width="56" height="22" rx="5"/><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 86) + '" style="fill:var(--cmd)">10.0</text></g>' +
+      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 106) + '">lru_node</text><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 106) + '">Node("user:4")</text>';
+    g += '<text class="z-lab cmd za-in" style="--d:1.6s" x="' + RX + '" y="' + (RY + 156) + '">Record.expire_at = 진짜 만료 시각</text>' +
+      '<text class="z-s za-in" style="--d:1.6s" x="' + RX + '" y="' + (RY + 176) + '">→ TTL 명령이 읽음 (남은 시간 = expire_at − 지금)</text>';
+    // 힙 배열과 트리
+    g += '<text class="z-h" x="' + AXS + '" y="' + (AYS - 26) + '" style="fill:var(--heap)">self._ttl_heap._items (힙 배열)</text>' +
+      '<rect class="hz-cellb" x="' + AXS + '" y="' + AYS + '" width="104" height="30" rx="6"/><text class="hz-ix" x="' + (AXS + 52) + '" y="' + (AYS - 6) + '" text-anchor="middle">[0]</text>' +
+      '<text class="z-nil za-out" style="--d:3.4s" x="' + (AXS + 52) + '" y="' + (AYS + 20) + '" text-anchor="middle">비어 있음</text>';
+    // 같은 값으로 튜플을 만들어 힙 [0]으로
+    g += '<g class="za-in" style="--d:2.6s"><g class="zmv" style="--fx:' + (RX + 170) + "px;--fy:" + (RY + 71) + "px;--tx:" + AXS + "px;--ty:" + AYS + 'px;--d:3.0s"><rect class="hz-ch" width="104" height="30" rx="6"/><text class="hz-ct" x="52" y="20" text-anchor="middle">(10.0, user:4)</text></g></g>';
+    g += '<path class="z-a cmd za-in" style="--d:2.6s" d="M' + (RX + 166) + "," + (RY + 82) + " C" + (RX + 300) + "," + (RY + 82) + " " + (AXS - 60) + "," + (AYS + 15) + " " + (AXS - 6) + "," + (AYS + 15) + '" marker-end="url(#zm-cmd)"/>';
+    g += '<text class="z-lab cmd za-in" style="--d:2.6s" x="' + (RX + 290) + '" y="' + (RY + 124) + '">같은 값으로 튜플</text><text class="z-lab cmd za-in" style="--d:2.6s" x="' + (RX + 290) + '" y="' + (RY + 142) + '">(expire_at, key)</text>';
+    g += '<g class="za-in" style="--d:4.0s"><circle class="hz-c" cx="' + (AXS + 52) + '" cy="' + (AYS - 74) + '" r="22"/><text class="hz-t" x="' + (AXS + 52) + '" y="' + (AYS - 75) + '" text-anchor="middle">10.0</text><text class="hz-k" x="' + (AXS + 52) + '" y="' + (AYS - 62) + '" text-anchor="middle">user:4</text>' +
+      '<text class="hz-ix" x="' + (AXS + 82) + '" y="' + (AYS - 70) + '">트리로 읽으면 [0] = 맨 위</text></g>';
+    g += '<text class="z-lab za-in" style="--d:4.0s;fill:var(--heap)" x="' + AXS + '" y="' + (AYS + 56) + '">힙 = 누가 먼저 만료되나 (순서)</text>' +
+      '<text class="z-s za-in" style="--d:4.0s" x="' + AXS + '" y="' + (AYS + 76) + '">→ 명령이 올 때 정리하면서 읽음</text>';
+    g += '<text class="z-s" x="' + RX + '" y="18">지금 = self._clock() = time.time(). 실제로는 1970년부터 센 초(17억이 넘는 수)인데, 여기서는 0초부터 셉니다.</text>';
+    const defs = '<defs><marker id="zm-cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk cmd" d="M0,0 L10,5 L0,10 z"/></marker></defs>';
+    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 262" role="img" aria-label="EXPIRE가 Record와 힙에 적는 과정">' + defs + g + "</svg></div>";
+    const L = (d, code, note) => '<div class="run" style="--d:' + d + 's">' + code + "<i>" + note + "</i></div>";
+    const tree = '<div class="ztree ztop"><div class="f">expire(self, key, seconds)  <i>EXPIRE user:4 10 → key = "user:4", seconds = 10</i></div>' +
+      L(0.3, '① record = self._get_alive_record(key)', '"user:4" → 해시 % 8 = 5번 칸 → Record (없으면 0을 돌려주고 끝)') +
+      L(1.6, "② record.expire_at = self._clock() + seconds", "지금 0.0 + 10 = 10.0 → Record에 적음") +
+      L(2.6, "③ self._ttl_heap.push((record.expire_at, key))", "방금 적은 값으로 (10.0, \"user:4\") 튜플을 만들어 힙에 넣음") +
+      L(4.0, "④ return 1", "터미널에 (integer) 1") + "</div>";
+    return '<div class="zhd"><div class="zh">확대 · EXPIRE user:4 10: 만료 시각을 Record와 힙 두 곳에 적기</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
+  }
+
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
   function zoomResizeHTML() {
@@ -682,33 +1021,68 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 2, termAdd: ["GET user:5", '"Eve"'], calc: calc("user:5", 8, 6), hot: { bucket: 6, list: ["user:5"] }, chips: ["hash", "list"],
     title: "이미 맨 앞이면 그대로",
     text: "맨 앞으로 옮겨도 같은 자리라 순서가 바뀌지 않습니다. 정리하면, <b>쓴 노드 하나만 맨 앞으로 오고 나머지는 서로의 순서를 지킵니다</b>. 그래서 맨 뒤는 늘 가장 오래 안 쓴 키입니다. 지금 메모리가 넘치면 user:4부터 지워집니다." });
-  add({ ch: 3, clock: 0.0, termAdd: ["EXPIRE user:4 10", "(integer) 1"], heap: [[10.0, "user:4"]], exp: { "user:4": 10.0 },
+  // 3장: EXPIRE 4번(같은 키에 다시 한 번) → 힙 구조 → 정리(pop 2번) → 낡은 항목. 숫자는 store.py를 가짜 시계로 돌려 확인한 값
+  const E4 = { "user:4": 10.0 };
+  add({ ch: 3, clock: 0.0, termAdd: ["EXPIRE user:4 10", "(integer) 1"], heap: [[10.0, "user:4"]], exp: E4,
     hot: { heap: [0], bucket: 5 }, chips: ["hash", "heap"],
-    title: "EXPIRE user:4 10 → 만료 시각을 적고 힙에 알림",
-    text: "만료 시각 = 지금(0.0초) + 10초 = 10.0초. 해시맵의 Record에 적고, 힙에도 (10.0, user:4) 알림을 넣습니다." });
+    title: "EXPIRE user:4 10 → 만료 시각을 두 곳에 적는다",
+    text: "만료 시각 = 지금 0.0초 + 10초 = 10.0초. 같은 값을 <b>Record의 expire_at</b>과 <b>힙</b> 두 곳에 적습니다. 지금 시각은 실제로는 time.time()(1970년부터 센 초, 17억이 넘는 수)인데, 보기 쉽게 0초부터 셉니다." });
+  add({ ch: 3, zoom: 6, hot: { heap: [0] }, chips: ["hash", "heap"],
+    title: "확대: Record에는 진짜 만료 시각, 힙에는 순서",
+    text: "<b>Record.expire_at</b>은 이 키의 진짜 만료 시각이라 <b>TTL 명령</b>이 읽습니다. <b>힙</b>에는 같은 값으로 만든 (만료 시각, 키) 튜플을 넣어 두고, 명령이 올 때 <b>정리</b>하면서 누가 가장 먼저 만료되는지 봅니다. 힙이 없으면 만료된 키를 찾으려고 매번 모든 키를 봐야 합니다." });
   add({ ch: 3, clock: 0.1, termAdd: ["EXPIRE user:2 3", null], heap: [[10.0, "user:4"], [3.1, "user:2"]], exp: { "user:4": 10.0, "user:2": 3.1 },
     hot: { heap: [1], bucket: 3 }, chips: ["hash", "heap"],
-    title: "EXPIRE user:2 3 → 힙 맨 끝에 넣기",
-    text: "만료 시각 0.1 + 3 = 3.1초. 힙은 일단 배열 맨 끝(1번)에 넣고, 부모(0번)와 비교합니다." });
+    title: "EXPIRE user:2 3 → 힙 배열 맨 끝에 넣기",
+    text: "만료 시각 0.1 + 3 = 3.1초. 힙은 배열이라 일단 맨 끝 [1]에 넣고, 부모 칸 (1 − 1) // 2 = [0]과 비교합니다." });
   add({ ch: 3, termOut: "(integer) 1", heap: [[3.1, "user:2"], [10.0, "user:4"]], hot: { heap: [0] }, chips: ["heap"],
-    title: "부모보다 작으면 위로 → 맨 위 = 가장 빠른 만료",
-    text: "3.1 < 10.0 이라 자리를 바꿉니다. 이제 맨 위(0번)만 보면 가장 먼저 만료될 키를 바로 압니다(O(1)). 넣을 때는 트리 높이만큼만 바꾸면 돼서 O(log n)입니다." });
-  add({ ch: 3, clock: 0.3, termAdd: ["TTL user:2", "(integer) 2"], hot: { bucket: 3 }, chips: ["hash"],
-    title: "TTL user:2 → 2",
-    text: "남은 시간 3.1 − 0.3 = 2.8초, 소수점을 버려서 2. 과제 예시에서 EXPIRE 3 직후 TTL이 2인 이유와 같습니다." });
-  add({ ch: 3, clock: 3.5, hot: { expired: ["user:2"] }, chips: [],
-    title: "3초가 지났다. 그런데 아무 일도 없다",
-    text: "만료 시각(3.1초)이 지났지만 <b>명령이 없으면 아무 일도 일어나지 않습니다</b>. 메모리엔 남아 있어도 아무도 볼 수 없습니다. 크론처럼 주기적으로 도는 게 아닙니다." });
-  add({ ch: 3, termAdd: ["GET user:2", null], b: { 5: [["user:4", "Dan"]], 6: [["user:5", "Eve"]] }, list: ["user:5", "user:4"], heap: [[10.0, "user:4"]],
-    exp: { "user:4": 10.0 }, used: 18, sz: DEL("user:2", "Bob", "만료 삭제"), hot: { heap: [0] }, chips: ["heap", "hash", "list", "mem"],
-    title: "GET user:2 → 처리 전에 먼저 힙 정리",
-    text: "힙 맨 위 (3.1, user:2)가 지금(3.5초)보다 이르니 꺼냅니다. Record의 만료 시각과 같으니 진짜 만료 → 해시맵, 리스트, used_memory에서 삭제. 다음 맨 위 10.0은 아직이라 멈춥니다." });
+    title: "부모보다 작으면 자리 바꿈 → 맨 위 = 가장 빠른 만료",
+    text: "3.1 < 10.0 이라 [0]과 [1]을 맞바꿉니다. 이제 [0]만 보면 가장 먼저 만료될 키를 바로 압니다(O(1))." });
+  add({ ch: 3, clock: 0.2, termAdd: ["EXPIRE user:5 20", "(integer) 1"], heap: H3, exp: { "user:4": 10.0, "user:2": 3.1, "user:5": 20.2 },
+    hot: { heap: [2], bucket: 6 }, chips: ["hash", "heap"],
+    title: "EXPIRE user:5 20 → 부모보다 크면 그대로",
+    text: "20.2초를 맨 끝 [2]에 넣고, 부모 칸 (2 − 1) // 2 = [0]의 3.1과 비교합니다. 20.2가 더 크니 바꾸지 않고 멈춥니다. 맨 위는 여전히 가장 빠른 3.1초입니다." });
+  add({ ch: 3, zoom: 7, hot: {}, chips: ["heap"],
+    title: "확대: 힙은 배열 하나, 트리는 그 배열을 읽는 방법",
+    text: "힙에 실제로 저장된 것은 배열 <b>self._items</b> 하나입니다. [0]을 맨 위로 두고, i번 칸의 부모를 <b>(i − 1) // 2</b>번, 자식을 <b>2i + 1</b>번과 <b>2i + 2</b>번으로 읽으면 트리가 됩니다. 지키는 규칙은 <b>부모 ≤ 자식</b> 하나라서, 가장 작은 값은 늘 [0]에 있습니다." });
+  add({ ch: 3, clock: 0.3, termAdd: ["EXPIRE user:4 2", null], heap: H3.concat([[2.3, "user:4"]]), exp: { "user:4": 2.3, "user:2": 3.1, "user:5": 20.2 },
+    hot: { heap: [3], bucket: 5 }, chips: ["hash", "heap"],
+    title: "EXPIRE user:4 2 → 같은 키에 EXPIRE를 다시",
+    text: "Record의 expire_at은 10.0에서 <b>2.3</b>으로 바뀝니다. 힙에는 (2.3, user:4)를 <b>새로</b> 넣고, 옛 항목 (10.0, user:4)는 그대로 둡니다. 힙 가운데에 있는 항목을 찾으려면 배열을 다 뒤져야(O(n)) 하기 때문입니다. 새 항목은 맨 끝 [3]에서 시작합니다." });
+  add({ ch: 3, zoom: 8, hot: {}, chips: ["heap"],
+    title: "확대: 맨 끝에서 부모와 비교하며 올라가기 (_heapify_up)",
+    text: "[3]의 부모는 (3 − 1) // 2 = [1]. 2.3 < 10.0 이라 바꾸고, 이번엔 [1]의 부모 [0]과 비교합니다. 2.3 < 3.1 이라 한 번 더 바꿔서 맨 위에 닿습니다. 트리 높이만큼만 바꾸면 되니 O(log n)입니다." });
+  const H4 = [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]];
+  add({ ch: 3, termOut: "(integer) 1", heap: H4, hot: { heap: [0], heapStale: [3] }, chips: ["heap"],
+    title: "결과: 맨 위는 2.3초, 맨 끝은 낡은 항목",
+    text: "힙 배열은 [(2.3, user:4), (3.1, user:2), (20.2, user:5), (10.0, user:4)]입니다. 맨 끝 (10.0, user:4)는 Record의 expire_at(2.3)과 시각이 달라서 <b>낡은 항목</b>입니다. 지금 지우지 않고, 나중에 꺼낼 때 Record와 비교해서 버립니다." });
+  add({ ch: 3, clock: 0.4, termAdd: ["TTL user:2", "(integer) 2"], hot: { bucket: 3 }, chips: ["hash"],
+    title: "TTL user:2 → 2 (Record만 읽는다)",
+    text: "남은 시간 = Record의 expire_at 3.1 − 지금 0.4 = 2.7초, 소수점을 버려서 2. TTL은 힙을 보지 않고 Record만 읽습니다. 과제 예시에서 EXPIRE 3 직후 TTL이 2인 이유와 같습니다." });
+  add({ ch: 3, clock: 3.5, hot: { expired: ["user:4", "user:2"], heapExp: [0, 1] }, chips: [],
+    title: "3.5초: 만료 시각이 지났는데 아무 일도 없다",
+    text: "user:4(2.3초)와 user:2(3.1초)의 만료 시각이 지났지만, <b>명령이 오기 전에는 아무 일도 일어나지 않습니다</b>. 정리는 명령이 올 때 맨 먼저 합니다. 키를 다루는 명령(SET · GET · DEL · EXISTS · EXPIRE · TTL)은 _get_alive_record 안에서, DBSIZE · KEYS · INFO memory는 직접 _remove_expired_keys를 부릅니다." });
+  add({ ch: 3, zoom: 9, termAdd: ["GET user:2", null], hot: {}, chips: ["heap", "hash"],
+    title: "확대: GET user:2 → 먼저 정리, 첫 바퀴",
+    text: "맨 위 (2.3, user:4)가 지금 3.5초보다 이르니 <b>pop</b>합니다. pop은 [0]을 꺼내고, 맨 끝을 [0]으로 옮긴 뒤 두 자식 중 작은 쪽과 비교하며 내려 보냅니다(_heapify_down). 꺼낸 2.3이 Record의 expire_at과 같으니 진짜 만료라서 user:4를 지웁니다." });
+  add({ ch: 3, zoom: 10, hot: {}, chips: ["heap", "hash"],
+    title: "확대: 둘째 바퀴(user:2), 그리고 멈춤",
+    text: "다음 맨 위 (3.1, user:2)도 3.5초보다 이르니 같은 방법으로 꺼내고, Record와 같으니 user:2를 지웁니다. 그다음 맨 위 10.0은 3.5보다 늦습니다. 맨 위가 가장 빠른 시각이니 나머지도 전부 안 지났고, 여기서 멈춥니다." });
+  add({ ch: 3, b: { 6: [["user:5", "Eve"]] }, list: ["user:5"], heap: [[10.0, "user:4"], [20.2, "user:5"]], exp: { "user:5": 20.2 }, used: 9,
+    sz: '만료 삭제 "user:4" −9, "user:2" −9 = <b>−18</b>', hot: { heap: [0], heapStale: [0], meter: true }, chips: ["heap", "hash", "list", "mem"],
+    title: "정리 끝: user:4와 user:2를 지웠다",
+    text: "두 키를 해시맵, LRU 리스트, used_memory에서 지웠습니다(27 → 9). 힙 맨 위에는 낡은 항목 (10.0, user:4)가 남았지만, 10초가 되기 전에는 꺼내지 않습니다. 만료로 지운 키는 evicted_keys에 세지 않습니다(LRU로 지운 수만 셈)." });
   add({ ch: 3, termOut: "(nil)", calc: calc("user:2", 8, 3), hot: { miss: 3 }, chips: ["hash"],
-    title: "그다음 GET 처리 → (nil)",
-    text: "3번 칸에 없으니 (nil). 만료로 지운 키는 evicted_keys에 세지 않습니다. evicted_keys는 LRU로 지운 수입니다." });
+    title: "이제 GET 본래 일 → 3번 칸에 없음 → (nil)",
+    text: "정리가 끝난 뒤에야 해시 함수로 3번 칸을 찾습니다. 비어 있으니 (nil)이고, 값을 돌려주지 않았으니 LRU 순서도 그대로입니다." });
   add({ ch: 3, termAdd: ["TTL user:2", "(integer) -2"], hot: { miss: 3 }, chips: ["hash"],
     title: "TTL user:2 → -2",
     text: "키가 없으면 -2, 키는 있는데 만료 시간이 없으면 -1. 만료된 키는 처음부터 없던 키처럼 처리됩니다." });
+  add({ ch: 3, clock: 10.5, zoom: 11, termAdd: ["TTL user:5", null], hot: {}, chips: ["heap", "hash"],
+    title: "확대: 10.5초, 낡은 항목을 꺼내서 버린다",
+    text: "TTL user:5도 먼저 정리합니다. 맨 위 (10.0, user:4)가 10.5초보다 이르니 꺼내는데, 해시맵에 user:4가 없습니다(None). 조건이 거짓이라 <b>아무 키도 지우지 않고 꺼낸 항목만 버립니다</b>. SET으로 덮어써서 expire_at이 None이 된 키, EXPIRE를 다시 걸어 시각이 달라진 키도 같은 비교로 걸러집니다." });
+  add({ ch: 3, termOut: "(integer) 9", heap: [[20.2, "user:5"]], hot: { heap: [0], bucket: 6 }, chips: ["heap", "hash"],
+    title: "TTL user:5 → 9",
+    text: "남은 시간 = Record의 expire_at 20.2 − 지금 10.5 = 9.7초 → 9. Record와 비교하지 않았다면, user:4를 그사이 다시 SET해 둔 경우 낡은 항목 때문에 <b>살아 있는 키가 지워졌을 것</b>입니다. 그래서 힙은 순서만 알려 주고, 만료의 정답은 Record가 정합니다." });
   const mainFinal = clone(cur);
   add({ ch: 4, termReset: true, termAdd: ['SET user:1 "Alice"', "OK"], cap: 8, b: { 2: [["user:1", "Alice"]] }, list: ["user:1"], heap: [], exp: {},
     used: 11, max: 0, ev: 0, clock: null, calc: calc("user:1", 8, 2), sz: SZ("user:1", "Alice"), hot: { bucket: 2, chainNew: "user:1" }, chips: ["hash"],
@@ -756,7 +1130,7 @@ code, .mono { font-family: var(--mono); }
     title: "정리: 명령마다 거치는 길",
     text: '<span class="sum"><span><b>SET</b>: 해시 함수로 칸 번호 → 칸에 저장 → 리스트 맨 앞 → used_memory 더하기 → 넘으면 리스트 맨 뒤부터 삭제</span>' +
       "<span><b>GET</b>: 힙 맨 위부터 만료 정리 → 해시로 찾기 → 있으면 리스트 맨 앞으로 → 값 반환</span>" +
-      "<span><b>EXPIRE</b>: Record에 만료 시각, 힙에 알림 → 다음 명령이 올 때 정리</span>" +
+      "<span><b>EXPIRE</b>: Record와 힙에 만료 시각 → 다음 명령이 올 때 힙 맨 위부터 정리</span>" +
       "<span><a href=\"https://github.com/codewhite7777/codyssey_B5-1#따라-치며-검증하기\">레포 README에서 한 줄씩 쳐 보며 확인하기</a></span></span>" });
 
   // ---------- rendering ----------
@@ -796,7 +1170,7 @@ code, .mono { font-family: var(--mono); }
     const h = s.hot; let c = "";
     if (kind === "list" && h.list && h.list.indexOf(k) >= 0) c += " hot-el";
     if (kind === "list" && h.listBad && h.listBad.indexOf(k) >= 0) c += " bad-el";
-    if (h.expired && h.expired.indexOf(k) >= 0) c += " expired";
+    if (kind !== "heap" && h.expired && h.expired.indexOf(k) >= 0) c += " expired";
     return c;
   }
   function renderHash(s, p) {
@@ -846,27 +1220,36 @@ code, .mono { font-family: var(--mono); }
     $("plist").classList.toggle("dim", s.dim);
     setDimNote($("plist"), s.dim);
   }
-  const POS = [[50, 14], [25, 96], [75, 96]];
+  const POS = [[50, 2], [30, 74], [72, 74], [17, 146]];   // 트리 칸 (가로 %, 위 px): 0 / 1 2 / 3
+  const hid = (e) => e[1] + "@" + e[0];
   function renderHeap(s, p) {
     const el = $("heap");
-    const curK = s.heap.map((e) => e[1]);
-    const leaving = p && !reduce && p.store === s.store ? p.heap.map((e, i) => [e, i]).filter((x) => curK.indexOf(x[0][1]) < 0) : [];
+    const curK = s.heap.map(hid);
+    const leaving = p && !reduce && p.store === s.store ? p.heap.map((e, i) => [e, i]).filter((x) => curK.indexOf(hid(x[0])) < 0) : [];
     if (!s.heap.length && !leaving.length) {
       el.innerHTML = '<div class="hempty">비어 있음<br>(만료가 걸린 키가 없음)</div>';
     } else {
+      const has = (list, i) => !!list && list.indexOf(i) >= 0;
       let lines = "";
-      for (let i = 1; i < s.heap.length && i < 3; i++) {
+      for (let i = 1; i < s.heap.length && i < POS.length; i++) {
         const a = POS[(i - 1) >> 1], b = POS[i];
-        lines += '<line x1="' + a[0] + '%" y1="' + (a[1] + 32) + '" x2="' + b[0] + '%" y2="' + (b[1] + 32) + '"/>';
+        lines += '<line x1="' + a[0] + '%" y1="' + (a[1] + 25) + '" x2="' + b[0] + '%" y2="' + (b[1] + 25) + '"/>';
       }
+      const st = (i, leave) => leave ? "" : (has(s.hot.heapExp, i) ? " expired" : "") + (has(s.hot.heapStale, i) ? " stale" : "");
       const circ = (e, i, leave) => {
-        const pos = POS[i]; const hot = s.hot.heap && s.hot.heap.indexOf(i) >= 0 && !leave;
-        return '<div class="hc' + (i === 0 ? " top" : "") + (hot ? " hot-el" : "") + (leave ? " leave" : "") + cls(e[1], s, "heap") +
-          '" data-k="h:' + e[1] + '" style="left:' + pos[0] + "%;top:" + pos[1] + 'px"><b>' + fmtT(e[0]) + "</b><small>" + esc(e[1]) + "</small></div>";
+        const pos = POS[i]; const hot = has(s.hot.heap, i) && !leave;
+        return '<div class="hc' + (i === 0 ? " top" : "") + (hot ? " hot-el" : "") + (leave ? " leave" : "") + st(i, leave) +
+          '" data-k="h:' + hid(e) + '" style="left:' + pos[0] + "%;top:" + pos[1] + 'px"><b>' + e[0].toFixed(1) + "</b><small>" + esc(e[1]) + "</small></div>";
       };
-      el.innerHTML = '<div class="htree"><svg aria-hidden="true">' + lines + "</svg>" +
+      const row = (e, i, leave) => {
+        const c = st(i, leave);
+        return '<div class="ha' + (i === 0 && !leave ? " top" : "") + (leave ? " leave" : "") + (c.indexOf("expired") >= 0 ? " exp" : "") + (c.indexOf("stale") >= 0 ? " stale" : "") +
+          '" data-k="ha:' + hid(e) + '"><i>[' + i + "]</i>(" + e[0].toFixed(1) + ", " + esc(e[1]) + ")" +
+          (c.indexOf("expired") >= 0 ? "<em>지남</em>" : c.indexOf("stale") >= 0 ? "<em>낡음</em>" : "") + "</div>";
+      };
+      el.innerHTML = '<div class="hwrap"><div class="htree"><svg aria-hidden="true">' + lines + "</svg>" +
         s.heap.map((e, i) => circ(e, i, false)).join("") + leaving.map((x) => circ(x[0], x[1], true)).join("") + "</div>" +
-        '<div class="harr">' + s.heap.map((e, i) => '<span class="ha' + (i === 0 ? " top" : "") + '"><i>[' + i + "]</i>(" + e[0].toFixed(1) + ", " + esc(e[1]) + ")</span>").join("") + "</div>";
+        '<div class="harr"><div class="hal">self._items (배열)</div>' + s.heap.map((e, i) => row(e, i, false)).join("") + leaving.map((x) => row(x[0], x[1], true)).join("") + "</div></div>";
     }
     $("pheap").classList.toggle("dim", s.dim);
     setDimNote($("pheap"), s.dim);
@@ -982,7 +1365,9 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : s.zoom === 4 ? zoomGetHTML() : s.zoom === 5 ? zoomResizeHTML() : zoomHTML(s.zoom);
+    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 6: zoomExpireHTML, 7: () => heapZoomHTML("struct"), 8: () => heapZoomHTML("up"),
+      9: () => heapZoomHTML("pop1"), 10: () => heapZoomHTML("pop2"), 11: () => heapZoomHTML("stale") };
+    zb.hidden = false; zb.innerHTML = Z[s.zoom] ? Z[s.zoom]() : zoomHTML(s.zoom);
   }
 
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다
