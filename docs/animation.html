@@ -379,27 +379,35 @@ code, .mono { font-family: var(--mono); }
     if (ph === 2) { top += badge(u.x + W / 2 - 58, fy - 4, "③") + badge(u.x + W / 2 - 58, fy + 13, "④"); g += txt(u.x + W / 2, u.y - 10, "리스트에서 떨어진 user:2 노드", "z-s"); }
     g += txt(X0, 26, "LRU 리스트 · 노드 = (prev, data, next) · 위 화살표 = next, 아래 화살표 = prev", "z-s", "start");
     // 해시맵 노드 ("user:2", Record) — Record의 실제 필드 4개
-    g += '<rect class="z-rec" x="10" y="44" width="250" height="168" rx="10"/>' +
-      txt(24, 68, '해시맵 3번 칸 노드 ("user:2", Record)', "z-h", "start") +
-      txt(24, 96, "value", "z-s", "start") + txt(110, 96, '"Bob"', "z-t", "start") +
-      txt(24, 124, "size", "z-s", "start") + txt(110, 124, "9", "z-t", "start") +
-      txt(24, 152, "expire_at", "z-s", "start") + txt(110, 152, "None", "z-t", "start") +
-      txt(24, 180, "lru_node", "z-s", "start") + '<text class="z-t" x="110" y="180" style="fill:var(--cmd)">●</text>';
+    const R0 = 104;
+    g += '<rect class="z-rec" x="10" y="' + R0 + '" width="250" height="160" rx="10"/>' +
+      txt(24, R0 + 24, '해시맵 3번 칸 ("user:2", Record)', "z-h", "start") +
+      txt(24, R0 + 52, "value", "z-s", "start") + txt(110, R0 + 52, '"Bob"', "z-t", "start") +
+      txt(24, R0 + 80, "size", "z-s", "start") + txt(110, R0 + 80, "9", "z-t", "start") +
+      txt(24, R0 + 108, "expire_at", "z-s", "start") + txt(110, R0 + 108, "None", "z-t", "start") +
+      txt(24, R0 + 136, "lru_node", "z-s", "start") + '<text class="z-t" x="110" y="' + (R0 + 136) + '" style="fill:var(--cmd)">●</text>';
     if (ph === 1) {
-      const tx = u.x + W / 2, ty = u.y + NH + 46, low = 300;
-      g += '<path class="z-a cmd" d="M124,176 C' + 160 + ',' + low + ' ' + tx + ',' + low + ' ' + tx + ',' + ty + '"' + mk("cmd") + "/>";
-      g += txt((124 + tx) / 2 + 20, low - 2, "lru_node = 이 노드 (head부터 훑지 않음)", "z-lab cmd");
+      // ① 키 → 해시 → 3번 칸 → Record (먼저 해시맵)
+      g += txt(10, 26, "① 키로 해시맵에서 Record를 꺼냄", "z-lab cmd", "start");
+      g += '<rect class="z-box" x="10" y="40" width="104" height="36" rx="8"/>' + txt(62, 63, '"user:2"', "z-t");
+      g += arrow("M114,58 L138,58", "cmd");
+      g += '<rect class="z-box" x="140" y="40" width="120" height="36" rx="8"/>' + txt(200, 63, "hash % 8 = 3", "z-t");
+      g += arrow("M200,76 L200," + (R0 - 2), "cmd");
+      // ② Record 안의 lru_node → 그 노드 (리스트는 찾지 않음)
+      const tx = u.x + W / 2, ty = u.y + NH + 46, low = 330;
+      g += '<path class="z-a cmd" d="M124,' + (R0 + 132) + ' C160,' + low + ' ' + tx + ',' + low + ' ' + tx + ',' + ty + '"' + mk("cmd") + "/>";
+      g += txt((124 + tx) / 2 + 30, low + 2, "② Record의 lru_node에 든 노드를 그대로 넘김 (리스트를 찾지 않음)", "z-lab cmd");
     }
-    const H = ph === 2 ? 330 : (ph === 1 ? 320 : 260);
+    const H = ph === 2 ? 330 : (ph === 1 ? 350 : 290);
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
     const svg = '<div class="zsc"><svg viewBox="0 0 1000 ' + H + '" role="img" aria-label="move_to_front 확대 그림">' + defs + g + top + "</svg></div>";
-    const head = ["", "확대 1/3 · GET이 user:2 노드를 받는 방법", "확대 2/3 · _unlink(user:2): 떼기 4줄", "확대 3/3 · _link_after(head, user:2): 붙이기 4줄"][ph];
+    const head = ["", "확대 1/3 · ① 해시맵에서 Record → ② Record 안의 노드", "확대 2/3 · _unlink(user:2): 떼기 4줄", "확대 3/3 · _link_after(head, user:2): 붙이기 4줄"][ph];
     const li = (n, code, mean) => '<li><span class="num ' + C + '">' + n + "</span><code>" + code + '</code><span class="cm">' + mean + "</span></li>";
     const lists = [
       "",
-      "<ol>" + li("1", "record = self._data.get(\"user:2\")", "해시맵 3번 칸에서 Record를 꺼냄") +
-        li("2", "self._lru.move_to_front(record.lru_node)", "Record의 lru_node = user:2 노드를 그대로 넘김") +
-        li("3", "if self.head.next is node", "맨 앞(user:5)이 아니니 옮김 → _unlink, _link_after") + "</ol>",
+      "<ol>" + li("①", "record = self._data.get(\"user:2\")", "키를 해시해서 3번 칸으로 가 Record를 꺼냄 (LRU 리스트는 아직 안 봄)") +
+        li("②", "self._lru.move_to_front(record.lru_node)", "Record 안에 든 노드를 그대로 넘김 (리스트를 head부터 찾지 않음)") +
+        li("·", "if self.head.next is node", "맨 앞(user:5)이 아니니 옮김 → 다음 그림 _unlink, _link_after") + "</ol>",
       "<ol>" + li("①", "node.prev.next = node.next", "user:4.next = tail") +
         li("②", "node.next.prev = node.prev", "tail.prev = user:4") +
         li("③", "node.prev = None", "user:2.prev = None") +
@@ -494,7 +502,7 @@ code, .mono { font-family: var(--mono); }
     title: "GET user:2 → 맨 뒤에 있던 키를 읽는다",
     text: "해시 함수로 3번 칸에 바로 가서 찾았습니다. 아직 값을 돌려주기 전이라 LRU 순서는 그대로입니다. user:2는 지금 <b>맨 뒤</b>에 있습니다." });
   add({ ch: 2, zoom: 1, hot: { bucket: 3, chainHit: "user:2", list: ["user:2"] }, chips: ["hash", "list"],
-    title: "확대: GET은 Record의 lru_node로 노드를 바로 받는다",
+    title: "확대: 먼저 해시맵에서 Record, 그 안의 lru_node로 노드",
     text: "SET 할 때 노드를 만들면서 그 <b>노드 주소를 Record에 적어 두었습니다</b>. 그래서 해시맵에서 Record를 꺼내는 순간 LRU 노드의 위치도 같이 손에 들어옵니다. 리스트를 앞에서부터 따라갈 일이 없습니다." });
   add({ ch: 2, zoom: 2, hot: { list: ["user:2"] }, chips: ["list"],
     title: "확대: _unlink로 user:2를 떼어낸다 (4줄)",
