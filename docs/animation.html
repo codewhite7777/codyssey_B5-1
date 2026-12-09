@@ -249,12 +249,14 @@ code, .mono { font-family: var(--mono); }
 .hc.stale { border-style: dotted; opacity: .55; }
 .hc.expired::after { display: none; }
 .hc.top { background: var(--heap-bg); }
-.hempty { height: 140px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
-.harr { display: grid; gap: 4px; flex: 0 0 164px; align-content: start; padding-top: 44px; }  /* 폭·위치 고정: 항목 수가 바뀌어도 트리와 배열 칸이 흔들리지 않게 */
-@media (max-width: 640px) { .harr { padding-top: 0; } }
+.hempty { height: 90px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
+.harr { display: grid; gap: 5px; align-content: start; }
+@media (min-width: 1001px) { .p-heap { min-height: 254px; } }   /* 확대 그림이 들어갈 무대 높이 유지 */
 .hal { font-family: var(--mono); font-size: 11px; color: var(--sub); }
-.ha { position: relative; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
-.ha em { font-style: normal; font-family: var(--font); font-size: 10.5px; font-weight: 700; margin-left: 5px; }
+.ha { position: relative; border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.ha.top em { color: var(--heap); }
+.ha.hot-el { box-shadow: 0 0 0 3px var(--heap-bg), 0 0 0 4.5px var(--heap); }
+.ha em { font-style: normal; font-family: var(--font); font-size: 11px; font-weight: 700; float: right; margin-left: 8px; }
 .ha.exp { border-color: var(--bad); border-style: dashed; } .ha.exp em { color: var(--bad); }
 .ha.stale { color: var(--sub); border-style: dashed; } .ha.stale em { color: var(--sub); }
 .ha i { font-style: normal; color: var(--faint); margin-right: 4px; }
@@ -373,7 +375,7 @@ code, .mono { font-family: var(--mono); }
         <div class="lcap"><span>앞 = 최근에 씀</span><span>뒤 = 가장 오래 안 씀 → 먼저 지움</span></div>
       </section>
       <section class="panel p-heap" data-panel="heap" id="pheap">
-        <div class="ph"><b>최소 힙 (TTL)</b><span>맨 위 = 가장 빠른 만료</span></div>
+        <div class="ph"><b>최소 힙 (TTL)</b><span>[0] = 맨 위 = 가장 빠른 만료</span></div>
         <div id="heap"></div>
       </section>
     </div>
@@ -587,6 +589,7 @@ code, .mono { font-family: var(--mono); }
       lit("s4"); ring([0]); say(["그래서 가장 작은 값은 늘 [0]", "peek()는 [0]만 봄 → O(1)"], "hz-m good"); T += STEP * 1.3;
       clear("ring"); put("next", '<circle class="hz-ring dash" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring dash" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>');
       lit("s1"); say(["다음에 넣으면 맨 끝 [3]", "부모 = (3 − 1) // 2 = 1"]); T += STEP * 1.4;
+      lit("s5"); say(["넣기: push → 위로 올리며 규칙 맞춤", "꺼내기: pop → 아래로 내리며 규칙 맞춤"], "hz-m good"); T += STEP * 1.4;
     }
     if (C.push) { push(C.push); put("stale", '<circle class="hz-ring stale" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring stale" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>'); }
     if (C.now !== undefined) cleanup();
@@ -669,7 +672,8 @@ code, .mono { font-family: var(--mono); }
         { id: "s1", c: sp(2) + "parent = (index - 1) // 2", n: "i번 칸의 부모 (_heapify_up이 씀)" },
         { id: "s2", c: sp(2) + "left = 2*index + 1; right = 2*index + 2", n: "i번 칸의 자식 (_heapify_down이 씀)" },
         { id: "s3", c: sp(2) + "부모 ≤ 자식", n: "넣고 뺄 때마다 이 규칙을 지키도록 자리를 바꿈" },
-        { id: "s4", c: sp(2) + "def peek(self): return self._items[0]", n: "가장 빠른 만료 = [0] → O(1)" }]] },
+        { id: "s4", c: sp(2) + "def peek(self): return self._items[0]", n: "가장 빠른 만료 = [0] → O(1)" },
+        { id: "s5", c: sp(2) + "push → _heapify_up,  pop → _heapify_down", n: "규칙을 지키는 메서드 (다음 확대 장면들)" }]] },
     up: { title: "확대 · EXPIRE user:4 2 → push: 맨 끝에 넣고 부모와 비교하며 올라가기 (_heapify_up)", init: H3, push: [2.3, "user:4"],
       end: ["맨 끝 (10.0, user:4)는 Record의 2.3과 달라서", "이제 낡은 항목 (지우지 않고 그대로 둠)"], code: [CODE_PUSH] },
     pop1: { title: "확대 · GET user:2 → 먼저 _remove_expired_keys, 첫 바퀴 (pop → _heapify_down)", init: [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]],
@@ -1041,17 +1045,14 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 3, zoom: 6, hot: { heap: [0] }, chips: ["hash", "heap"],
     title: "확대: Record에는 진짜 만료 시각, 힙에는 순서",
     text: "<b>Record.expire_at</b>은 이 키의 진짜 만료 시각이라 <b>TTL 명령</b>이 읽습니다. <b>힙</b>에는 같은 값으로 만든 (만료 시각, 키) 튜플을 넣어 두고, 명령이 올 때 <b>정리</b>하면서 누가 가장 먼저 만료되는지 봅니다. 힙이 없으면 만료된 키를 찾으려고 매번 모든 키를 봐야 합니다." });
-  add({ ch: 3, clock: 0.1, termAdd: ["EXPIRE user:2 3", null], heap: [[10.0, "user:4"], [3.1, "user:2"]], exp: { "user:4": 10.0, "user:2": 3.1 },
-    hot: { heap: [1], bucket: 3 }, chips: ["hash", "heap"],
-    title: "EXPIRE user:2 3 → 힙 배열 맨 끝에 넣기",
-    text: "만료 시각 0.1 + 3 = 3.1초. 힙은 배열이라 일단 맨 끝 [1]에 넣고, 부모 칸 (1 − 1) // 2 = [0]과 비교합니다." });
-  add({ ch: 3, termOut: "(integer) 1", heap: [[3.1, "user:2"], [10.0, "user:4"]], hot: { heap: [0] }, chips: ["heap"],
-    title: "부모보다 작으면 자리 바꿈 → 맨 위 = 가장 빠른 만료",
-    text: "3.1 < 10.0 이라 [0]과 [1]을 맞바꿉니다. 이제 [0]만 보면 가장 먼저 만료될 키를 바로 압니다(O(1))." });
+  add({ ch: 3, clock: 0.1, termAdd: ["EXPIRE user:2 3", "(integer) 1"], heap: [[3.1, "user:2"], [10.0, "user:4"]], exp: { "user:4": 10.0, "user:2": 3.1 },
+    hot: { heap: [0], bucket: 3 }, chips: ["hash", "heap"],
+    title: "EXPIRE user:2 3 → 더 빠른 3.1초가 힙 맨 위 [0]으로",
+    text: "만료 시각 0.1 + 3 = 3.1초. 나중에 넣었지만 10.0초보다 빠르니 힙 배열의 [0]으로 갑니다. 힙은 <b>[0]이 항상 가장 빠른 만료</b>가 되도록 넣을 때마다 자리를 맞춥니다. 어떤 규칙과 메서드로 맞추는지는 조금 뒤 확대 장면에서 실제 값으로 봅니다." });
   add({ ch: 3, clock: 0.2, termAdd: ["EXPIRE user:5 20", "(integer) 1"], heap: H3, exp: { "user:4": 10.0, "user:2": 3.1, "user:5": 20.2 },
     hot: { heap: [2], bucket: 6 }, chips: ["hash", "heap"],
-    title: "EXPIRE user:5 20 → 부모보다 크면 그대로",
-    text: "20.2초를 맨 끝 [2]에 넣고, 부모 칸 (2 − 1) // 2 = [0]의 3.1과 비교합니다. 20.2가 더 크니 바꾸지 않고 멈춥니다. 맨 위는 여전히 가장 빠른 3.1초입니다." });
+    title: "EXPIRE user:5 20 → 맨 끝 [2]에 들어감",
+    text: "20.2초는 배열 맨 끝 [2]에 들어가고, 더 빠른 3.1초가 그대로 [0]에 있습니다. 이제 힙에 값이 3개 있으니, 이 실제 값으로 힙이 어떻게 배치되는지 봅니다." });
   add({ ch: 3, zoom: 7, hot: {}, chips: ["heap"],
     title: "확대: 힙은 배열 하나, 트리는 그 배열을 읽는 방법",
     text: "힙에 실제로 저장된 것은 배열 <b>self._items</b> 하나입니다. [0]을 맨 위로 두고, i번 칸의 부모를 <b>(i − 1) // 2</b>번, 자식을 <b>2i + 1</b>번과 <b>2i + 2</b>번으로 읽으면 트리가 됩니다. 지키는 규칙은 <b>부모 ≤ 자식</b> 하나라서, 가장 작은 값은 늘 [0]에 있습니다." });
@@ -1231,7 +1232,7 @@ code, .mono { font-family: var(--mono); }
     $("plist").classList.toggle("dim", s.dim);
     setDimNote($("plist"), s.dim);
   }
-  const POS = [[50, 2], [30, 74], [72, 74], [17, 146]];   // 트리 칸 (가로 %, 위 px): 0 / 1 2 / 3
+  // 힙 패널은 간단히: 실제로 저장된 배열 self._items 만 보여 준다 (배치 규칙과 메서드는 확대 장면에서)
   const hid = (e) => e[1] + "@" + e[0];
   function renderHeap(s, p) {
     const el = $("heap");
@@ -1241,26 +1242,14 @@ code, .mono { font-family: var(--mono); }
       el.innerHTML = '<div class="hempty">비어 있음<br>(만료가 걸린 키가 없음)</div>';
     } else {
       const has = (list, i) => !!list && list.indexOf(i) >= 0;
-      let lines = "";
-      for (let i = 1; i < s.heap.length && i < POS.length; i++) {
-        const a = POS[(i - 1) >> 1], b = POS[i];
-        lines += '<line x1="' + a[0] + '%" y1="' + (a[1] + 25) + '" x2="' + b[0] + '%" y2="' + (b[1] + 25) + '"/>';
-      }
-      const st = (i, leave) => leave ? "" : (has(s.hot.heapExp, i) ? " expired" : "") + (has(s.hot.heapStale, i) ? " stale" : "");
-      const circ = (e, i, leave) => {
-        const pos = POS[i]; const hot = has(s.hot.heap, i) && !leave;
-        return '<div class="hc' + (i === 0 ? " top" : "") + (hot ? " hot-el" : "") + (leave ? " leave" : "") + st(i, leave) +
-          '" data-k="h:' + hid(e) + '" style="left:' + pos[0] + "%;top:" + pos[1] + 'px"><b>' + e[0].toFixed(1) + "</b><small>" + esc(e[1]) + "</small></div>";
-      };
       const row = (e, i, leave) => {
-        const c = st(i, leave);
-        return '<div class="ha' + (i === 0 && !leave ? " top" : "") + (leave ? " leave" : "") + (c.indexOf("expired") >= 0 ? " exp" : "") + (c.indexOf("stale") >= 0 ? " stale" : "") +
+        const ex = !leave && has(s.hot.heapExp, i), stl = !leave && has(s.hot.heapStale, i), hot = !leave && has(s.hot.heap, i);
+        return '<div class="ha' + (i === 0 && !leave ? " top" : "") + (leave ? " leave" : "") + (ex ? " exp" : "") + (stl ? " stale" : "") + (hot ? " hot-el" : "") +
           '" data-k="ha:' + hid(e) + '"><i>[' + i + "]</i>(" + e[0].toFixed(1) + ", " + esc(e[1]) + ")" +
-          (c.indexOf("expired") >= 0 ? "<em>지남</em>" : c.indexOf("stale") >= 0 ? "<em>낡음</em>" : "") + "</div>";
+          (ex ? "<em>지남</em>" : stl ? "<em>낡음</em>" : i === 0 && !leave ? "<em>맨 위</em>" : "") + "</div>";
       };
-      el.innerHTML = '<div class="hwrap"><div class="htree"><svg aria-hidden="true">' + lines + "</svg>" +
-        s.heap.map((e, i) => circ(e, i, false)).join("") + leaving.map((x) => circ(x[0], x[1], true)).join("") + "</div>" +
-        '<div class="harr"><div class="hal">self._items (배열)</div>' + s.heap.map((e, i) => row(e, i, false)).join("") + leaving.map((x) => row(x[0], x[1], true)).join("") + "</div></div>";
+      el.innerHTML = '<div class="harr"><div class="hal">self._items (배열) · 항목 = (만료 시각, 키)</div>' +
+        s.heap.map((e, i) => row(e, i, false)).join("") + leaving.map((x) => row(x[0], x[1], true)).join("") + "</div>";
     }
     $("pheap").classList.toggle("dim", s.dim);
     setDimNote($("pheap"), s.dim);
