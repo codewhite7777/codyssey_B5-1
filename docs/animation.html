@@ -105,6 +105,30 @@ code, .mono { font-family: var(--mono); }
 .chip.heap { color: var(--heap); background: var(--heap-bg); }
 .chip.mem  { color: var(--bad);  background: var(--bad-bg); }
 
+
+/* 확대: move_to_front 애니메이션 (왼쪽 리스트 그림 + 오른쪽 호출 순서) */
+.zoom .zhd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.zoom .zre { font: inherit; font-size: 12.5px; font-weight: 700; border: 1px solid var(--cmd); color: var(--cmd); background: var(--paper); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+.zgrid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .zgrid { grid-template-columns: minmax(0, 1fr); } }
+.zoom svg.zsv { min-width: 0; }
+.zsv .z-lab { font-size: 13px; }
+.zcap { font-size: 12px; color: var(--sub); margin-top: 4px; }
+.ztree { font-family: var(--mono); font-size: 12px; line-height: 1.5; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.ztree div { border-radius: 5px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ztree .f { font-weight: 700; }
+.ztree i { font-style: normal; font-family: var(--font); color: var(--sub); font-size: 11.5px; margin-left: 6px; }
+.ztree .todo { opacity: .35; }
+.ztree .run { animation: zlit 1.1s ease var(--d, 0s) both; }
+@keyframes zlit { 0% { opacity: .35; } 12% { opacity: 1; background: var(--cmd-bg); box-shadow: inset 3px 0 0 var(--cmd); } 100% { opacity: 1; background: transparent; } }
+.za-in { animation: zin .35s ease var(--d, 0s) both; }
+.za-out { animation: zout .35s ease var(--d, 0s) both; }
+@keyframes zin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zout { from { opacity: 1; } to { opacity: 0; } }
+.zmv { animation: zmv .8s cubic-bezier(.3,.7,.3,1) var(--d, 0s) both; }
+@keyframes zmv { from { transform: translate(var(--fx), var(--fy)); } to { transform: translate(var(--tx), var(--ty)); } }
+@media (prefers-reduced-motion: reduce) { .za-in, .za-out, .zmv, .ztree .run { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
 /* stage */
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 10px 14px; align-items: start; }
 @media (max-width: 1000px) { .stage { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .col-term { grid-column: 1 / -1; } }
@@ -333,44 +357,84 @@ code, .mono { font-family: var(--mono); }
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
-  function zoomHTML() {
-    // GET user:2 전/후의 LRU 리스트: 끊긴 연결(빨강 점선)과 새 연결(초록)만 색으로
-    const W = 112, NH = 50, X0 = 150, GAP = 168, YA = 58, YB = 214;
-    const X = (i) => X0 + i * GAP;
-    const rows = [
-      { y: YA, label: "GET 전", keys: ["head", "user:5", "user:4", "user:2", "tail"], c: { "head|user:5": "bad", "user:4|user:2": "bad", "user:2|tail": "bad" } },
-      { y: YB, label: "GET 후", keys: ["head", "user:2", "user:5", "user:4", "tail"], c: { "head|user:2": "good", "user:2|user:5": "good", "user:4|tail": "good" } }
-    ];
-    const txt = (x, y, t, cls, anchor) => '<text class="' + cls + '" x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '">' + t + "</text>";
+  function zoomHTML(ph) {
+    // ph 1 = _unlink(node), ph 2 = _link_after(head, node).  실제 코드 순서대로 화살표가 바뀐다.
+    const W = 74, NH = 44, R = 56, D = 176, SX = (i) => 10 + i * 120;
+    const C = ph === 1 ? "bad" : "good";
     const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
-    let g = "";
-    rows.forEach((r) => {
-      g += txt(20, r.y + 31, r.label, "z-h", "start");
-      r.keys.forEach((k, i) => {
-        if (i + 1 < r.keys.length) {
-          const ax = X(i) + W, bx = X(i + 1), c = r.c[k + "|" + r.keys[i + 1]] || "";
-          const dash = c === "bad" ? ' stroke-dasharray="6 5"' : "";
-          g += '<path class="z-a ' + c + '"' + dash + ' d="M' + ax + "," + (r.y + 17) + " L" + (bx - 2) + "," + (r.y + 17) + '"' + mk(c) + "/>";
-          g += '<path class="z-a ' + c + '"' + dash + ' d="M' + bx + "," + (r.y + 34) + " L" + (ax + 2) + "," + (r.y + 34) + '"' + mk(c) + "/>";
-        }
-        const x = X(i), sent = k === "head" || k === "tail";
-        g += '<rect class="' + (sent ? "z-sent" : "z-node" + (k === "user:2" ? " hot" : "")) + '" x="' + x + '" y="' + r.y + '" width="' + W + '" height="' + NH + '" rx="8"/>' +
-          txt(x + W / 2, r.y + 30, sent ? k : '"' + k + '"', sent ? "z-s" : "z-t");
-      });
-    });
-    // user:2가 맨 뒤에서 맨 앞으로
-    const ax = X(3) + W / 2, bx = X(1) + W / 2;
-    g += '<path class="z-a ptr" d="M' + ax + "," + (YA + NH + 4) + " C" + ax + "," + (YA + NH + 70) + " " + bx + "," + (YB - 70) + " " + bx + "," + (YB - 4) + '"' + mk("cmd") + "/>";
-    g += txt(ax + 18, YA + NH + 34, "user:2: 맨 뒤 → 맨 앞", "z-lab cmd", "start");
+    let arrows = "", badges = "";
+    const arr = (d, c, anim, t) => { arrows += '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>"; };
+    const badge = (x, y, n, t) => { badges += '<g class="za-in" style="--d:' + t + 's"><circle class="z-b ' + C + '" cx="' + x + '" cy="' + y + '" r="10"/><text class="z-bt" x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + n + "</text></g>"; };
+    // 이웃 사이 곧은 화살표: next(위) a→b, prev(아래) b→a
+    const nx = (ia, ib, y) => "M" + (SX(ia) + W) + "," + (y + 14) + " L" + (SX(ib) - 2) + "," + (y + 14);
+    const pv = (ia, ib, y) => "M" + SX(ib) + "," + (y + 30) + " L" + (SX(ia) + W + 2) + "," + (y + 30);
+    const node = (k, x, y, extra, move) => {
+      const sent = k === "head" || k === "tail";
+      const st = move ? 'class="zmv" style="--fx:' + move[0] + "px;--fy:" + move[1] + "px;--tx:" + move[2] + "px;--ty:" + move[3] + "px;--d:" + move[4] + 's"' : 'style="transform:translate(' + x + "px," + y + 'px)"';
+      return "<g " + st + '><rect class="' + (sent ? "z-sent" : "z-node" + (k === "user:2" ? " hot" : "")) + '" width="' + W + '" height="' + NH + '" rx="8"/>' +
+        '<text class="' + (sent ? "z-s" : "z-t") + '" x="' + W / 2 + '" y="28" text-anchor="middle" style="font-size:14px">' + (sent ? k : '"' + k + '"') + "</text>" + (extra || "") + "</g>";
+    };
+    const lab = (t, y, anim, d) => '<text class="z-lab ' + C + " za-" + anim + '" style="--d:' + d + 's" x="' + W / 2 + '" y="' + y + '" text-anchor="middle">' + t + "</text>";
+    let nodes = "";
+    if (ph === 1) {
+      // 시작: head ⇄ user:5 ⇄ user:4 ⇄ user:2 ⇄ tail
+      [[0, 1], [1, 2]].forEach(([a, b]) => { arr(nx(a, b, R)); arr(pv(a, b, R)); });
+      arr(nx(2, 3, R), "", "out", 1.0);                 // ① user:4.next 가 user:2 → tail 로
+      arr("M" + (SX(2) + W) + "," + (R + 14) + " C" + (SX(3) - 10) + "," + (R - 40) + " " + (SX(4) - 30) + "," + (R - 40) + " " + (SX(4) - 2) + "," + (R + 14), C, "in", 1.0);
+      badge(SX(3) + W / 2, R - 26, "①", 1.0);
+      arr(pv(3, 4, R), "", "out", 2.0);                 // ② tail.prev 가 user:2 → user:4 로
+      arr("M" + SX(4) + "," + (R + 30) + " C" + (SX(4) - 30) + "," + (R + 84) + " " + (SX(3) - 10) + "," + (R + 84) + " " + (SX(2) + W + 2) + "," + (R + 30), C, "in", 2.0);
+      badge(SX(3) + W / 2, R + 72, "②", 2.0);
+      arr(pv(2, 3, R), "", "out", 3.0);                 // ③ user:2.prev = None
+      arr(nx(3, 4, R), "", "out", 3.8);                 // ④ user:2.next = None
+      nodes += node("head", SX(0), R) + node("user:5", SX(1), R) + node("user:4", SX(2), R) + node("tail", SX(4), R);
+      nodes += node("user:2", 0, 0, lab("prev = None", NH + 17, "in", 5.3) + lab("next = None", NH + 33, "in", 5.3), [SX(3), R, SX(3), D, 4.5]);
+    } else {
+      // 시작: head ⇄ user:5 ⇄ user:4 ⇄ tail, user:2는 리스트 밖 (head 바로 뒤 자리 아래)
+      arr(nx(0, 2, R), "", "out", 3.2); arr(pv(0, 2, R), "", "out", 4.2);
+      [[2, 3], [3, 4]].forEach(([a, b]) => { arr(nx(a, b, R)); arr(pv(a, b, R)); });
+      const x1 = SX(1);
+      arr("M" + x1 + "," + (D + 30) + " C" + (x1 - 24) + "," + (D + 30) + " " + (SX(0) + W + 22) + "," + (R + 30) + " " + (SX(0) + W + 2) + "," + (R + 30), C, "in", 1.2); // ⑤ user:2.prev = head
+      badge(x1 - 14, D - 6, "⑤", 1.2);
+      arr("M" + (x1 + W) + "," + (D + 14) + " C" + (x1 + W + 24) + "," + (D + 14) + " " + (SX(2) - 22) + "," + (R + 14) + " " + (SX(2) - 2) + "," + (R + 14), C, "in", 2.2); // ⑥ user:2.next = user:5
+      badge(x1 + W + 14, D - 6, "⑥", 2.2);
+      arr("M" + (SX(0) + W) + "," + (R + 14) + " C" + (SX(0) + W + 30) + "," + (R + 14) + " " + (x1 - 30) + "," + (D + 14) + " " + (x1 - 2) + "," + (D + 14), C, "in", 3.2); // ⑦ head.next = user:2
+      badge(SX(0) + W + 18, R - 8, "⑦", 3.2);
+      arr("M" + SX(2) + "," + (R + 30) + " C" + (SX(2) - 30) + "," + (R + 30) + " " + (x1 + W + 30) + "," + (D + 30) + " " + (x1 + W + 2) + "," + (D + 30), C, "in", 4.2); // ⑧ user:5.prev = user:2
+      badge(SX(2) - 18, R - 8, "⑧", 4.2);
+      // 맨 앞 자리로 올라가면 곧은 화살표로
+      arrows = arrows.replace(/za-in" style="--d:(1\.2|2\.2|3\.2|4\.2)s"/g, 'za-in" style="--d:$1s"');
+      arr(nx(0, 1, R), C, "in", 5.6); arr(pv(0, 1, R), C, "in", 5.6); arr(nx(1, 2, R), C, "in", 5.6); arr(pv(1, 2, R), C, "in", 5.6);
+      nodes += node("head", SX(0), R) + node("user:5", SX(2), R, '<text class="z-lab good za-in" style="--d:.6s" x="' + W / 2 + '" y="-8" text-anchor="middle">next_node</text>') + node("user:4", SX(3), R) + node("tail", SX(4), R);
+      nodes += node("user:2", 0, 0, lab("prev = None", NH + 17, "out", 1.2) + lab("next = None", NH + 33, "out", 2.2), [SX(1), D, SX(1), R, 5.0]);
+    }
+    // 올라간 뒤에는 곡선 화살표와 번호를 지운다
+    const svgBody = ph === 2 ? '<g class="za-out" style="--d:5.4s">' + arrows.split("<path").filter((p, i) => i > 0 && /C/.test(p.split('d="')[1] || "")).map((p) => "<path" + p).join("") + badges + "</g>" + arrows.split("<path").filter((p, i) => i > 0 && !/C/.test(p.split('d="')[1] || "")).map((p) => "<path" + p).join("") : arrows + badges;
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
-    const svg = '<div class="zsc"><svg viewBox="0 0 1000 290" role="img" aria-label="GET user:2 전후의 LRU 리스트">' + defs + g + "</svg></div>";
-    const li = (n, c, code, mean) => '<li><span class="num ' + c + '">' + n + "</span><code>" + code + '</code><span class="cm">' + mean + "</span></li>";
-    return '<div class="zh">확대 · GET user:2 전과 후의 LRU 리스트</div>' + svg +
-      "<ol>" + li("✕", "bad", "head ⇄ user:5 · user:4 ⇄ user:2 · user:2 ⇄ tail", "빨간 점선: 끊긴 연결 3개") +
-      li("+", "good", "head ⇄ user:2 · user:2 ⇄ user:5 · user:4 ⇄ tail", "초록: 새로 이은 연결 3개") +
-      li("=", "cmd", "user:5 ⇄ user:4", "회색: 그대로. 리스트가 길어도 나머지 연결은 건드리지 않음") +
-      li("·", "cmd", "_unlink(user:2) → _link_after(head, user:2)", "코드: 떼기 4줄, 붙이기 4줄") + "</ol>";
+    const svg = '<svg class="zsv" viewBox="0 0 574 262" role="img" aria-label="move_to_front 애니메이션">' + defs + svgBody + nodes + "</svg>";
+    // 오른쪽: 실제 호출 순서 (지금 실행되는 줄이 차례로 켜짐)
+    const L = (cls, d, code, note, f) => '<div class="' + cls + (f ? " f" : "") + '" style="--d:' + d + 's">' + code + (note ? "<i>" + note + "</i>" : "") + "</div>";
+    const u = ph === 1 ? "run" : "", k = ph === 2 ? "run" : "todo";
+    const tree =
+      L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = Record의 lru_node (user:2)", true) +
+      L(u, 0.3, "&nbsp;├ if head.next is node:", "head.next = user:5 → 아니요") +
+      L(u, 0.6, "&nbsp;├ self._unlink(node)", "", true) +
+      L(u, 1.0, "&nbsp;│&nbsp; ① node.prev.next = node.next", "user:4.next = tail") +
+      L(u, 2.0, "&nbsp;│&nbsp; ② node.next.prev = node.prev", "tail.prev = user:4") +
+      L(u, 3.0, "&nbsp;│&nbsp; ③ node.prev = None", "") +
+      L(u, 3.8, "&nbsp;│&nbsp; ④ node.next = None", "") +
+      L(k, 0.2, "&nbsp;└ self._link_after(self.head, node)", "", true) +
+      L(k, 0.6, "&nbsp;&nbsp;&nbsp;&nbsp; next_node = prev_node.next", "= user:5") +
+      L(k, 1.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑤ node.prev = prev_node", "user:2.prev = head") +
+      L(k, 2.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑥ node.next = next_node", "user:2.next = user:5") +
+      L(k, 3.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑦ prev_node.next = node", "head.next = user:2") +
+      L(k, 4.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑧ next_node.prev = node", "user:5.prev = user:2");
+    const head = ph === 1 ? "확대 1/2 · move_to_front → _unlink(node): 리스트에서 떼기" : "확대 2/2 · move_to_front → _link_after(head, node): 맨 앞에 붙이기";
+    const cap = ph === 1 ? "빨강 = 이번에 바뀌는 연결 · 오른쪽에서 켜지는 줄과 같은 순서로 바뀝니다" : "초록 = 이번에 바뀌는 연결 · 다 붙이면 user:2가 head 바로 뒤로 올라갑니다";
+    return '<div class="zhd"><div class="zh">' + head + '</div><button class="zre" type="button">다시 보기</button></div>' +
+      '<div class="zgrid"><div>' + svg + '<div class="zcap">' + cap + '</div></div><div class="ztree">' + tree + "</div></div>";
   }
+
 
 
 
@@ -453,9 +517,12 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 2, termAdd: ["GET user:2", null], calc: calc("user:2", 8, 3), hot: { bucket: 3, chainHit: "user:2" }, chips: ["hash"],
     title: "GET user:2 → 맨 뒤에 있던 키를 읽는다",
     text: "해시 함수로 3번 칸에 바로 가서 Record를 꺼냈습니다. 이 Record의 <b>lru_node에 user:2 노드가 들어 있어서</b>(아래 Record 표), 리스트를 앞에서부터 찾지 않고 그 노드를 바로 옮길 수 있습니다. user:2는 지금 <b>맨 뒤</b>에 있습니다." });
-  add({ ch: 2, zoom: 1, termOut: '"Bob"', list: ["user:2", "user:5", "user:4"], hot: { list: ["user:2"] }, chips: ["list"],
-    title: "확대: user:2를 맨 앞으로 → 연결 3개 끊고 3개 잇기",
-    text: "user:2의 앞뒤(user:4, tail)를 서로 잇고, head와 user:5 사이에 user:2를 끼웁니다. 바뀌는 건 <b>빨간 연결 3개(끊김)와 초록 연결 3개(새로 이음)</b>뿐이고, user:5 ⇄ user:4는 그대로입니다. 키가 100만 개여도 바뀌는 연결 수는 같아서 O(1)입니다. 이제 맨 뒤(다음 제거 대상)는 <b>user:4</b>입니다." });
+  add({ ch: 2, zoom: 1, hot: { list: ["user:2"] }, chips: ["list"],
+    title: "확대: move_to_front → _unlink(node)로 user:2를 떼어낸다",
+    text: "Record의 lru_node로 받은 user:2 노드를 move_to_front에 넘깁니다. 맨 앞이 아니므로 먼저 <b>_unlink(node)</b>가 4줄을 실행합니다. ①② user:2의 앞(user:4)과 뒤(tail)를 서로 잇고, ③④ user:2의 prev·next를 비웁니다. 그러면 user:2는 리스트에서 빠집니다." });
+  add({ ch: 2, zoom: 2, termOut: '"Bob"', list: ["user:2", "user:5", "user:4"], hot: { list: ["user:2"] }, chips: ["list"],
+    title: "확대: _link_after(head, node)로 head 바로 뒤에 붙인다",
+    text: "이어서 <b>_link_after(head, node)</b>가 4줄을 실행합니다. head 뒤에 있던 user:5를 next_node로 기억해 두고, ⑤⑥ user:2의 앞뒤를 head와 user:5로, ⑦⑧ head와 user:5가 user:2를 가리키게 합니다. 바뀐 연결은 user:2 주변뿐이라 리스트 길이와 상관없이 O(1)입니다. 이제 맨 뒤는 <b>user:4</b>입니다." });
   add({ ch: 2, termAdd: ["GET user:5", null], calc: calc("user:5", 8, 6), hot: { bucket: 6, chainHit: "user:5" }, chips: ["hash"],
     title: "GET user:5 → 이번엔 가운데 키",
     text: "6번 칸에서 찾았습니다. user:5는 지금 리스트 <b>가운데</b>(user:2와 user:4 사이)에 있습니다." });
@@ -761,7 +828,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    zb.hidden = false; zb.innerHTML = zoomHTML();
+    zb.hidden = false; zb.innerHTML = zoomHTML(s.zoom);
   }
 
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다
@@ -779,6 +846,7 @@ code, .mono { font-family: var(--mono); }
     idx = keep; shown = null;
   }
 
+  $("zoom").addEventListener("click", (e) => { if (e.target.closest(".zre")) renderZoom(S[idx]); });
   $("next").addEventListener("click", () => render(idx + 1));
   $("prev").addEventListener("click", () => render(idx - 1));
   $("first").addEventListener("click", () => render(0));
