@@ -116,6 +116,8 @@ code, .mono { font-family: var(--mono); }
 @media (max-width: 760px) { .zcols { grid-template-columns: minmax(0, 1fr); } }
 .zsv .z-ptr { fill: var(--ink); } .zsv .z-nil { fill: var(--sub); font-family: var(--mono); font-size: 13px; }
 .zsv .z-fl { fill: var(--sub); font-family: var(--mono); font-size: 11px; }
+.zsv .zvar { fill: var(--cmd-bg); stroke: var(--cmd); stroke-width: 1.2; } .zsv .zvt { fill: var(--cmd); font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+.ztree .no { opacity: .45; text-decoration: line-through; }
 .zoom svg.zsv { min-width: 0; }
 @media (max-width: 640px) { .zoom svg.zsv { min-width: 620px; } }
 .zoom .zhd { flex-wrap: wrap; } .zoom .zre, .zoom .zpa { white-space: nowrap; }
@@ -367,13 +369,15 @@ code, .mono { font-family: var(--mono); }
   function zoomHTML(ph) {
     // 노드 = [prev | data | next] 세 칸. 화살표는 prev/next 칸의 점에서 출발한다. None은 ∅.
     // ph 1 = _unlink(node), ph 2 = _link_after(head, node). 오른쪽 코드 줄과 같은 시각에 화살표가 바뀐다.
-    const W = 108, NH = 40, CW = 24, R = 46, D = 176, SX = (i) => 8 + i * 152;
+    const W = 108, NH = 40, CW = 24, R = 46, D = 168, SX = (i) => 8 + i * 152;
     const C = ph === 1 ? "bad" : "good";
     const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
     let arrows = "", late = "";
     const A = (d, c, anim, t, dest) => { const h = '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>"; if (dest === "late") late += h; else arrows += h; };
     const badge = (x, y, n, t, out) => '<g class="za-in" style="--d:' + t + 's"><g' + (out ? ' class="za-out" style="--d:' + out + 's"' : "") + '><circle class="z-b ' + C + '" cx="' + x + '" cy="' + y + '" r="10"/><text class="z-bt" x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + n + "</text></g></g>";
     let badges = "";
+    // 함수 안의 변수 이름표: 이 변수가 가리키는 노드 위에 붙인다 (저장된 값이 아니라 지역 변수)
+    const vtag = (name, cx, y, t) => { const w = name.length * 7.4 + 14; return '<g class="za-in" style="--d:' + (t || 0) + 's"><rect class="zvar" x="' + (cx - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="17" rx="8"/><text class="zvt" x="' + cx + '" y="' + (y + 1) + '" text-anchor="middle">' + name + "</text></g>"; };
     // 곧은 연결: a.next → b (위 줄), b.prev → a (아래 줄). 출발점 = 그 칸의 점
     const nx = (ia, ib) => "M" + (SX(ia) + W - CW / 2) + "," + (R + 14) + " L" + (SX(ib) - 2) + "," + (R + 14);
     const pv = (ia, ib) => "M" + (SX(ib) + CW / 2) + "," + (R + 27) + " L" + (SX(ia) + W + 2) + "," + (R + 27);
@@ -406,7 +410,7 @@ code, .mono { font-family: var(--mono); }
       A(nx(3, 4), "", "out", 3.8);                                      // ④ user:2.next = None
       nodes += node("head", SX(0), R, "nil", "dot") + node("user:5", SX(1), R, "dot", "dot") + node("user:4", SX(2), R, "dot", "dot") + node("tail", SX(4), R, "dot", "nil");
       nodes += node("user:2", 0, 0, ["dot", "nil", 3.0], ["dot", "nil", 3.8],
-        badge(CW / 2, -12, "③", 3.0) + badge(W - CW / 2, -12, "④", 3.8), [SX(3), R, SX(3), D, 4.5]);
+        badge(CW / 2, -12, "③", 3.0) + badge(W - CW / 2, -12, "④", 3.8) + vtag("node", W / 2, NH + 16, 0), [SX(3), R, SX(3), D, 4.5]);
     } else {
       A(nx(0, 2), "", "out", 3.2); A(pv(0, 2), "", "out", 4.2);         // head ⇄ user:5 (user:2 자리가 비어 있음)
       A(nx(2, 3)); A(pv(2, 3)); A(nx(3, 4)); A(pv(3, 4));
@@ -418,9 +422,10 @@ code, .mono { font-family: var(--mono); }
       badges += badge(SX(0) + W - CW / 2, R - 12, "⑦", 3.2, 5.4) + badge(SX(2) + CW / 2, R - 12, "⑧", 4.2, 5.4);
       A(nx(0, 1), C, "in", 5.6); A(pv(0, 1), C, "in", 5.6); A(nx(1, 2), C, "in", 5.6); A(pv(1, 2), C, "in", 5.6);
       nodes += node("head", SX(0), R, "nil", "dot") + node("user:4", SX(3), R, "dot", "dot") + node("tail", SX(4), R, "dot", "nil") +
-        node("user:5", SX(2), R, "dot", "dot", '<text class="z-lab good za-in" style="--d:.6s" x="' + (W / 2 + 14) + '" y="-10" text-anchor="middle">next_node</text>');
+        node("user:5", SX(2), R, "dot", "dot", vtag("next_node", W / 2 + 14, -12, 0.6));
+      nodes = nodes.replace('<g style="transform:translate(' + SX(0) + "px," + R + 'px)">', '<g style="transform:translate(' + SX(0) + "px," + R + 'px)">' + vtag("prev_node", W / 2 - 14, -12, 0.2));
       nodes += node("user:2", 0, 0, ["nil", "dot", 1.2], ["nil", "dot", 2.2],
-        '<g class="za-out" style="--d:5.4s">' + badge(CW / 2, NH + 13, "⑤", 1.2) + badge(W - CW / 2, NH + 13, "⑥", 2.2) + "</g>", [x1, D, x1, R, 5.0]);
+        '<g class="za-out" style="--d:5.4s">' + badge(CW / 2, NH + 13, "⑤", 1.2) + badge(W - CW / 2, NH + 13, "⑥", 2.2) + "</g>" + vtag("node", W / 2, NH + 16, 0), [x1, D, x1, R, 5.0]);
       late = '<g class="za-out" style="--d:5.4s">' + late + "</g>";
     }
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
@@ -428,12 +433,14 @@ code, .mono { font-family: var(--mono); }
     // 아래: 실제 호출 순서. 지금 실행되는 줄이 켜진다
     const L = (cls, d, code, note, f) => '<div class="' + cls + (f ? " f" : "") + '" style="--d:' + d + 's">' + code + (note ? "<i>" + note + "</i>" : "") + "</div>";
     const u = ph === 1 ? "run" : "", k = ph === 2 ? "run" : "todo";
-    const top = '<div class="ztree ztop">' + L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = Record의 lru_node (user:2 노드)", true) +
-      L(u, 0.3, "&nbsp;if self.head.next is node:", "head.next = user:5 → 아니요, 옮긴다") + "</div>";
-    const c1 = '<div class="ztree">' + L(u, 0.6, "self._unlink(node)", "떼기", true) +
+    const top = '<div class="ztree ztop">' +
+      L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = record.lru_node → Record에 저장돼 있던 user:2 노드 (그림의 보라색 node)", true) +
+      L(u, 0.25, "&nbsp;만약 head.next 가 node 이면 → 이미 맨 앞, 끝", "head.next = user:5, node = user:2 → 아님") +
+      L(u, 0.45, "&nbsp;아니면 → 떼고(_unlink) 맨 앞에 붙인다(_link_after)", "같은 node를 두 함수에 그대로 넘김") + "</div>";
+    const c1 = '<div class="ztree">' + L(u, 0.6, "self._unlink(node)", "node = 같은 user:2 노드", true) +
       L(u, 1.0, "① node.prev.next = node.next", "user:4.next = tail") + L(u, 2.0, "② node.next.prev = node.prev", "tail.prev = user:4") +
       L(u, 3.0, "③ node.prev = None", "user:2.prev = ∅") + L(u, 3.8, "④ node.next = None", "user:2.next = ∅") + "</div>";
-    const c2 = '<div class="ztree">' + L(k, 0.2, "self._link_after(self.head, node)", "붙이기", true) +
+    const c2 = '<div class="ztree">' + L(k, 0.2, "self._link_after(self.head, node)", "prev_node = head", true) +
       L(k, 0.6, "next_node = prev_node.next", "= user:5") + L(k, 1.2, "⑤ node.prev = prev_node", "user:2.prev = head") +
       L(k, 2.2, "⑥ node.next = next_node", "user:2.next = user:5") + L(k, 3.2, "⑦ prev_node.next = node", "head.next = user:2") +
       L(k, 4.2, "⑧ next_node.prev = node", "user:5.prev = user:2") + "</div>";
