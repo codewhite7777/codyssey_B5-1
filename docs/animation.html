@@ -366,6 +366,47 @@ code, .mono { font-family: var(--mono); }
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
+  function zoomGetHTML() {
+    // GET user:2: 해시맵에서 Record② → record.lru_node → move_to_front(node)에 대입되는 과정
+    const W = 108, NH = 40, CW = 24, R = 46, SX = (i) => 8 + i * 152;
+    const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
+    const A = (d, c, anim, t) => '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>";
+    const dot = (cx, cy) => '<circle class="z-ptr" cx="' + cx + '" cy="' + cy + '" r="3.5"/>', nil = (cx, cy) => '<text class="z-nil" x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">∅</text>';
+    const box = (k, x) => { const sent = k === "head" || k === "tail";
+      return '<g style="transform:translate(' + x + "px," + R + 'px)"><rect class="' + (sent ? "z-sent" : "z-node" + (k === "user:2" ? " hot" : "")) + '" width="' + W + '" height="' + NH + '" rx="7"/>' +
+        '<line class="z-div" x1="' + CW + '" y1="0" x2="' + CW + '" y2="' + NH + '"/><line class="z-div" x1="' + (W - CW) + '" y1="0" x2="' + (W - CW) + '" y2="' + NH + '"/>' +
+        (k === "head" ? nil(CW / 2, 27) : dot(CW / 2, 27)) + (k === "tail" ? nil(W - CW / 2, 14) : dot(W - CW / 2, 14)) +
+        '<text class="' + (sent ? "z-s" : "z-t") + '" x="' + W / 2 + '" y="25" text-anchor="middle" style="font-size:12px">' + (sent ? k : '"' + k + '"') + "</text></g>"; };
+    const vtag = (name, cx, y, t) => { const w = name.length * 7.4 + 14; return '<g class="za-in" style="--d:' + t + 's"><rect class="zvar" x="' + (cx - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="17" rx="8"/><text class="zvt" x="' + cx + '" y="' + (y + 1) + '" text-anchor="middle">' + name + "</text></g>"; };
+    let g = "";
+    const keys = ["head", "user:5", "user:4", "user:2", "tail"];
+    for (let i = 0; i + 1 < keys.length; i++) {
+      g += A("M" + (SX(i) + W - CW / 2) + "," + (R + 14) + " L" + (SX(i + 1) - 2) + "," + (R + 14)) + A("M" + (SX(i + 1) + CW / 2) + "," + (R + 27) + " L" + (SX(i) + W + 2) + "," + (R + 27));
+    }
+    keys.forEach((k, i) => { g += box(k, SX(i)); });
+    g += '<text class="z-s" x="' + SX(0) + '" y="22">LRU 리스트 (그대로 두고, 찾지 않음)</text>';
+    // ① 해시맵에서 Record② 꺼내기
+    const RX = 8, RY = 124;
+    g += '<g class="za-in" style="--d:.3s"><rect class="z-rec" x="' + RX + '" y="' + RY + '" width="262" height="122" rx="10"/>' +
+      '<text class="z-h" x="' + (RX + 14) + '" y="' + (RY + 22) + '">record = 3번 칸의 Record②</text>' +
+      [["value", '"Bob"'], ["size", "9"], ["expire_at", "None"]].map((f, i) => '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 46 + i * 20) + '">' + f[0] + '</text><text class="z-t" x="' + (RX + 100) + '" y="' + (RY + 46 + i * 20) + '">' + f[1] + "</text>").join("") +
+      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 106) + '">lru_node</text><circle class="z-ptr" cx="' + (RX + 106) + '" cy="' + (RY + 102) + '" r="4.5" style="fill:var(--cmd)"/></g>';
+    // ② record.lru_node → 리스트의 user:2 노드
+    const tx = SX(3) + W / 2;
+    g += A("M" + (RX + 114) + "," + (RY + 102) + " C" + (tx - 60) + "," + (RY + 102) + " " + tx + "," + (RY + 50) + " " + tx + "," + (R + NH + 4), "cmd", "in", 1.6);
+    g += '<text class="z-lab cmd za-in" style="--d:1.6s" x="' + (RX + 300) + '" y="' + (RY + 126) + '">record.lru_node = SET 때 넣어 둔 user:2 노드</text>';
+    // ③ move_to_front(node): node = record.lru_node
+    g += vtag("node", tx, R - 12, 2.8);
+    const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
+    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 262" role="img" aria-label="GET이 node를 얻는 과정">' + defs + g + "</svg></div>";
+    const L = (d, code, note, cls) => '<div class="' + (cls || "run") + '" style="--d:' + d + 's">' + code + "<i>" + note + "</i></div>";
+    const tree = '<div class="ztree ztop"><div class="f">GET user:2  <i>node에 값이 들어가는 순서</i></div>' +
+      L(0.3, '① record = self._get_alive_record("user:2")', '"user:2" → 해시 % 8 = 3번 칸 → 키 비교 → Record②를 record에 대입') +
+      L(1.6, "② self._lru.move_to_front(record.lru_node)", "Record②의 lru_node 칸에 든 값 = user:2 노드 (SET 때 넣어 둔 것)") +
+      L(2.8, "③ def move_to_front(self, node):", "부르는 순간 node = record.lru_node 대입 → node는 user:2 노드") +
+      L(3.6, "&nbsp;&nbsp;&nbsp;→ self._unlink(node), self._link_after(self.head, node)", "다음 두 그림에서 이 node를 옮김") + "</div>";
+    return '<div class="zhd"><div class="zh">확대 · GET user:2: node에 user:2 노드가 들어가는 과정</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
+  }
   function zoomSetHTML() {
     // SET user:1: insert_front가 만든 노드를 돌려받아 Record의 lru_node 칸에 넣는 순간
     const W = 108, NH = 40, CW = 24, R = 46, HX = 200, NX = 360, TX = 520, DY = 150;
@@ -572,6 +613,9 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 2, termAdd: ["GET user:2", null], calc: calc("user:2", 8, 3), hot: { bucket: 3, chainHit: "user:2" }, chips: ["hash"],
     title: "GET user:2 → 맨 뒤에 있던 키를 읽는다",
     text: "해시 함수로 3번 칸에 바로 가서 Record를 꺼냈습니다. 이 Record의 <b>lru_node에 user:2 노드가 들어 있어서</b>(아래 Record 표), 리스트를 앞에서부터 찾지 않고 그 노드를 바로 옮길 수 있습니다. user:2는 지금 <b>맨 뒤</b>에 있습니다." });
+  add({ ch: 2, zoom: 4, hot: { bucket: 3, chainHit: "user:2" }, chips: ["hash", "list"],
+    title: "확대: node에 user:2 노드가 들어가는 과정",
+    text: "① 해시맵 3번 칸에서 Record②를 꺼내 record에 대입합니다. ② Record②의 lru_node 칸에는 SET 때 넣어 둔 user:2 노드가 들어 있어서, 그 값을 move_to_front에 넘깁니다. ③ 함수가 시작되면서 <b>node = record.lru_node</b>가 대입되어 함수 안의 node가 user:2 노드가 됩니다. 리스트는 앞에서부터 찾지 않습니다." });
   add({ ch: 2, zoom: 1, hot: { list: ["user:2"] }, chips: ["list"],
     title: "확대: move_to_front → _unlink(node)로 user:2를 떼어낸다",
     text: "Record의 lru_node로 받은 user:2 노드를 move_to_front에 넘깁니다. 맨 앞이 아니므로 먼저 <b>_unlink(node)</b>가 4줄을 실행합니다. ①② user:2의 앞(user:4)과 뒤(tail)를 서로 잇고, ③④ user:2의 prev·next를 비웁니다. 그러면 user:2는 리스트에서 빠집니다." });
@@ -884,7 +928,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : zoomHTML(s.zoom);
+    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : s.zoom === 4 ? zoomGetHTML() : zoomHTML(s.zoom);
   }
 
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다

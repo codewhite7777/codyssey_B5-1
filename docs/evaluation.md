@@ -54,7 +54,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`doubly_linked_list.py`](../mini_redis/doubly_linked_list.py) `Node`, `_link_after`, `_unlink`
 
-**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-16) (move_to_front → _unlink 4줄 → _link_after 4줄이 화살표로 바뀌는 애니메이션) · 테스트 `TestDoublyLinkedList`
+**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-17) (move_to_front → _unlink 4줄 → _link_after 4줄이 화살표로 바뀌는 애니메이션) · 테스트 `TestDoublyLinkedList`
 
 ![이중 연결 리스트](images/doubly_linked_list.svg)
 
@@ -98,7 +98,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `_insert_new`, `_find_node`, `remove`
 
-**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
+**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-30) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
 
 ![충돌과 체이닝](images/collision.svg)
 
@@ -120,7 +120,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `put`, `_resize`
 
-**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
+**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-37) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
 
 ![버킷 2배 확장](images/hash_resize.svg)
 
@@ -172,7 +172,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`min_heap.py`](../mini_redis/min_heap.py), [`store.py`](../mini_redis/store.py) `_remove_expired_keys`
 
-**직접 확인**: [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-22) (나중에 넣은 3.1초가 10.0초보다 위로 올라감) · 테스트 `test_pop_in_order`
+**직접 확인**: [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-23) (나중에 넣은 3.1초가 10.0초보다 위로 올라감) · 테스트 `test_pop_in_order`
 
 ![최소 힙](images/min_heap.svg)
 
