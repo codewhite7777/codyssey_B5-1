@@ -108,13 +108,20 @@ code, .mono { font-family: var(--mono); }
 
 /* 확대: move_to_front 애니메이션 (왼쪽 리스트 그림 + 오른쪽 호출 순서) */
 .zoom .zhd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-.zoom .zre { font: inherit; font-size: 12.5px; font-weight: 700; border: 1px solid var(--cmd); color: var(--cmd); background: var(--paper); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
-.zgrid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 900px) { .zgrid { grid-template-columns: minmax(0, 1fr); } }
+.zoom .zre, .zoom .zpa { font: inherit; font-size: 12.5px; font-weight: 700; border: 1px solid var(--cmd); color: var(--cmd); background: var(--paper); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+.zbtns { display: flex; gap: 6px; }
+.zoom.paused *, .zoom.paused *::before, .zoom.paused *::after { animation-play-state: paused !important; }
+.ztop { margin-bottom: 4px; }
+.zcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 760px) { .zcols { grid-template-columns: minmax(0, 1fr); } }
+.zsv .z-ptr { fill: var(--ink); } .zsv .z-nil { fill: var(--sub); font-family: var(--mono); font-size: 13px; }
+.zsv .z-fl { fill: var(--sub); font-family: var(--mono); font-size: 11px; }
 .zoom svg.zsv { min-width: 0; }
+@media (max-width: 640px) { .zoom svg.zsv { min-width: 620px; } }
+.zoom .zhd { flex-wrap: wrap; } .zoom .zre, .zoom .zpa { white-space: nowrap; }
 .zsv .z-lab { font-size: 13px; }
 .zcap { font-size: 12px; color: var(--sub); margin-top: 4px; }
-.ztree { font-family: var(--mono); font-size: 12px; line-height: 1.5; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.ztree { font-family: var(--mono); font-size: 12px; line-height: 1.4; border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; margin-top: 5px; }
 .ztree div { border-radius: 5px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ztree .f { font-weight: 700; }
 .ztree i { font-style: normal; font-family: var(--font); color: var(--sub); font-size: 11.5px; margin-left: 6px; }
@@ -358,82 +365,83 @@ code, .mono { font-family: var(--mono); }
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
   function zoomHTML(ph) {
-    // ph 1 = _unlink(node), ph 2 = _link_after(head, node).  실제 코드 순서대로 화살표가 바뀐다.
-    const W = 74, NH = 44, R = 56, D = 176, SX = (i) => 10 + i * 120;
+    // 노드 = [prev | data | next] 세 칸. 화살표는 prev/next 칸의 점에서 출발한다. None은 ∅.
+    // ph 1 = _unlink(node), ph 2 = _link_after(head, node). 오른쪽 코드 줄과 같은 시각에 화살표가 바뀐다.
+    const W = 108, NH = 40, CW = 24, R = 46, D = 176, SX = (i) => 8 + i * 152;
     const C = ph === 1 ? "bad" : "good";
     const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
-    let arrows = "", badges = "";
-    const arr = (d, c, anim, t) => { arrows += '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>"; };
-    const badge = (x, y, n, t) => { badges += '<g class="za-in" style="--d:' + t + 's"><circle class="z-b ' + C + '" cx="' + x + '" cy="' + y + '" r="10"/><text class="z-bt" x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + n + "</text></g>"; };
-    // 이웃 사이 곧은 화살표: next(위) a→b, prev(아래) b→a
-    const nx = (ia, ib, y) => "M" + (SX(ia) + W) + "," + (y + 14) + " L" + (SX(ib) - 2) + "," + (y + 14);
-    const pv = (ia, ib, y) => "M" + SX(ib) + "," + (y + 30) + " L" + (SX(ia) + W + 2) + "," + (y + 30);
-    const node = (k, x, y, extra, move) => {
-      const sent = k === "head" || k === "tail";
-      const st = move ? 'class="zmv" style="--fx:' + move[0] + "px;--fy:" + move[1] + "px;--tx:" + move[2] + "px;--ty:" + move[3] + "px;--d:" + move[4] + 's"' : 'style="transform:translate(' + x + "px," + y + 'px)"';
-      return "<g " + st + '><rect class="' + (sent ? "z-sent" : "z-node" + (k === "user:2" ? " hot" : "")) + '" width="' + W + '" height="' + NH + '" rx="8"/>' +
-        '<text class="' + (sent ? "z-s" : "z-t") + '" x="' + W / 2 + '" y="28" text-anchor="middle" style="font-size:14px">' + (sent ? k : '"' + k + '"') + "</text>" + (extra || "") + "</g>";
+    let arrows = "", late = "";
+    const A = (d, c, anim, t, dest) => { const h = '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>"; if (dest === "late") late += h; else arrows += h; };
+    const badge = (x, y, n, t, out) => '<g class="za-in" style="--d:' + t + 's"><g' + (out ? ' class="za-out" style="--d:' + out + 's"' : "") + '><circle class="z-b ' + C + '" cx="' + x + '" cy="' + y + '" r="10"/><text class="z-bt" x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + n + "</text></g></g>";
+    let badges = "";
+    // 곧은 연결: a.next → b (위 줄), b.prev → a (아래 줄). 출발점 = 그 칸의 점
+    const nx = (ia, ib) => "M" + (SX(ia) + W - CW / 2) + "," + (R + 14) + " L" + (SX(ib) - 2) + "," + (R + 14);
+    const pv = (ia, ib) => "M" + (SX(ib) + CW / 2) + "," + (R + 27) + " L" + (SX(ia) + W + 2) + "," + (R + 27);
+    // 포인터 칸: "dot" | "nil" | ["dot", "nil", t] (t초에 바뀜) | ["nil", "dot", t]
+    const cell = (cx, cy, st) => {
+      const dot = '<circle class="z-ptr" cx="' + cx + '" cy="' + cy + '" r="3.5"/>', nil = '<text class="z-nil" x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">∅</text>';
+      if (st === "dot") return dot; if (st === "nil") return nil;
+      const f = st[0] === "dot" ? dot : nil, t2 = st[1] === "dot" ? dot : nil;
+      return '<g class="za-out" style="--d:' + st[2] + 's">' + f + '</g><g class="za-in" style="--d:' + st[2] + 's">' + t2 + "</g>";
     };
-    const lab = (t, y, anim, d) => '<text class="z-lab ' + C + " za-" + anim + '" style="--d:' + d + 's" x="' + W / 2 + '" y="' + y + '" text-anchor="middle">' + t + "</text>";
+    const node = (k, x, y, p, n, extra, move) => {
+      const sent = k === "head" || k === "tail";
+      const pos = move ? 'class="zmv" style="--fx:' + move[0] + "px;--fy:" + move[1] + "px;--tx:" + move[2] + "px;--ty:" + move[3] + "px;--d:" + move[4] + 's"' : 'style="transform:translate(' + x + "px," + y + 'px)"';
+      return "<g " + pos + '><rect class="' + (sent ? "z-sent" : "z-node" + (k === "user:2" ? " hot" : "")) + '" width="' + W + '" height="' + NH + '" rx="7"/>' +
+        '<line class="z-div" x1="' + CW + '" y1="0" x2="' + CW + '" y2="' + NH + '"/><line class="z-div" x1="' + (W - CW) + '" y1="0" x2="' + (W - CW) + '" y2="' + NH + '"/>' +
+        cell(CW / 2, 27, p) + cell(W - CW / 2, 14, n) +
+        '<text class="' + (sent ? "z-s" : "z-t") + '" x="' + W / 2 + '" y="25" text-anchor="middle" style="font-size:12px">' + (sent ? k : '"' + k + '"') + "</text>" + (extra || "") + "</g>";
+    };
+    const fieldNames = '<text class="z-fl" x="' + (SX(0) + CW / 2) + '" y="' + (R + NH + 14) + '" text-anchor="middle">prev</text><text class="z-fl" x="' + (SX(0) + W / 2) + '" y="' + (R + NH + 14) + '" text-anchor="middle">data</text><text class="z-fl" x="' + (SX(0) + W - CW / 2) + '" y="' + (R + NH + 14) + '" text-anchor="middle">next</text>';
     let nodes = "";
     if (ph === 1) {
-      // 시작: head ⇄ user:5 ⇄ user:4 ⇄ user:2 ⇄ tail
-      [[0, 1], [1, 2]].forEach(([a, b]) => { arr(nx(a, b, R)); arr(pv(a, b, R)); });
-      arr(nx(2, 3, R), "", "out", 1.0);                 // ① user:4.next 가 user:2 → tail 로
-      arr("M" + (SX(2) + W) + "," + (R + 14) + " C" + (SX(3) - 10) + "," + (R - 40) + " " + (SX(4) - 30) + "," + (R - 40) + " " + (SX(4) - 2) + "," + (R + 14), C, "in", 1.0);
-      badge(SX(3) + W / 2, R - 26, "①", 1.0);
-      arr(pv(3, 4, R), "", "out", 2.0);                 // ② tail.prev 가 user:2 → user:4 로
-      arr("M" + SX(4) + "," + (R + 30) + " C" + (SX(4) - 30) + "," + (R + 84) + " " + (SX(3) - 10) + "," + (R + 84) + " " + (SX(2) + W + 2) + "," + (R + 30), C, "in", 2.0);
-      badge(SX(3) + W / 2, R + 72, "②", 2.0);
-      arr(pv(2, 3, R), "", "out", 3.0);                 // ③ user:2.prev = None
-      arr(nx(3, 4, R), "", "out", 3.8);                 // ④ user:2.next = None
-      nodes += node("head", SX(0), R) + node("user:5", SX(1), R) + node("user:4", SX(2), R) + node("tail", SX(4), R);
-      nodes += node("user:2", 0, 0, lab("prev = None", NH + 17, "in", 5.3) + lab("next = None", NH + 33, "in", 5.3), [SX(3), R, SX(3), D, 4.5]);
+      A(nx(0, 1)); A(pv(0, 1)); A(nx(1, 2)); A(pv(1, 2));
+      A(nx(2, 3), "", "out", 1.0);                                      // ① user:4.next: user:2 → tail
+      A("M" + (SX(2) + W - CW / 2) + "," + (R + 14) + " C" + SX(3) + "," + (R - 44) + " " + (SX(4) - 24) + "," + (R - 44) + " " + (SX(4) - 2) + "," + (R + 14), C, "in", 1.0);
+      badges += badge(SX(3) + W / 2, R - 30, "①", 1.0);
+      A(pv(3, 4), "", "out", 2.0);                                      // ② tail.prev: user:2 → user:4
+      A("M" + (SX(4) + CW / 2) + "," + (R + 27) + " C" + (SX(4) - 24) + "," + (R + NH + 52) + " " + (SX(3) - 10) + "," + (R + NH + 52) + " " + (SX(2) + W + 2) + "," + (R + 27), C, "in", 2.0);
+      badges += badge(SX(3) + W / 2, R + NH + 37, "②", 2.0);
+      A(pv(2, 3), "", "out", 3.0);                                      // ③ user:2.prev = None
+      A(nx(3, 4), "", "out", 3.8);                                      // ④ user:2.next = None
+      nodes += node("head", SX(0), R, "nil", "dot") + node("user:5", SX(1), R, "dot", "dot") + node("user:4", SX(2), R, "dot", "dot") + node("tail", SX(4), R, "dot", "nil");
+      nodes += node("user:2", 0, 0, ["dot", "nil", 3.0], ["dot", "nil", 3.8],
+        badge(CW / 2, -12, "③", 3.0) + badge(W - CW / 2, -12, "④", 3.8), [SX(3), R, SX(3), D, 4.5]);
     } else {
-      // 시작: head ⇄ user:5 ⇄ user:4 ⇄ tail, user:2는 리스트 밖 (head 바로 뒤 자리 아래)
-      arr(nx(0, 2, R), "", "out", 3.2); arr(pv(0, 2, R), "", "out", 4.2);
-      [[2, 3], [3, 4]].forEach(([a, b]) => { arr(nx(a, b, R)); arr(pv(a, b, R)); });
+      A(nx(0, 2), "", "out", 3.2); A(pv(0, 2), "", "out", 4.2);         // head ⇄ user:5 (user:2 자리가 비어 있음)
+      A(nx(2, 3)); A(pv(2, 3)); A(nx(3, 4)); A(pv(3, 4));
       const x1 = SX(1);
-      arr("M" + x1 + "," + (D + 30) + " C" + (x1 - 24) + "," + (D + 30) + " " + (SX(0) + W + 22) + "," + (R + 30) + " " + (SX(0) + W + 2) + "," + (R + 30), C, "in", 1.2); // ⑤ user:2.prev = head
-      badge(x1 - 14, D - 6, "⑤", 1.2);
-      arr("M" + (x1 + W) + "," + (D + 14) + " C" + (x1 + W + 24) + "," + (D + 14) + " " + (SX(2) - 22) + "," + (R + 14) + " " + (SX(2) - 2) + "," + (R + 14), C, "in", 2.2); // ⑥ user:2.next = user:5
-      badge(x1 + W + 14, D - 6, "⑥", 2.2);
-      arr("M" + (SX(0) + W) + "," + (R + 14) + " C" + (SX(0) + W + 30) + "," + (R + 14) + " " + (x1 - 30) + "," + (D + 14) + " " + (x1 - 2) + "," + (D + 14), C, "in", 3.2); // ⑦ head.next = user:2
-      badge(SX(0) + W + 18, R - 8, "⑦", 3.2);
-      arr("M" + SX(2) + "," + (R + 30) + " C" + (SX(2) - 30) + "," + (R + 30) + " " + (x1 + W + 30) + "," + (D + 30) + " " + (x1 + W + 2) + "," + (D + 30), C, "in", 4.2); // ⑧ user:5.prev = user:2
-      badge(SX(2) - 18, R - 8, "⑧", 4.2);
-      // 맨 앞 자리로 올라가면 곧은 화살표로
-      arrows = arrows.replace(/za-in" style="--d:(1\.2|2\.2|3\.2|4\.2)s"/g, 'za-in" style="--d:$1s"');
-      arr(nx(0, 1, R), C, "in", 5.6); arr(pv(0, 1, R), C, "in", 5.6); arr(nx(1, 2, R), C, "in", 5.6); arr(pv(1, 2, R), C, "in", 5.6);
-      nodes += node("head", SX(0), R) + node("user:5", SX(2), R, '<text class="z-lab good za-in" style="--d:.6s" x="' + W / 2 + '" y="-8" text-anchor="middle">next_node</text>') + node("user:4", SX(3), R) + node("tail", SX(4), R);
-      nodes += node("user:2", 0, 0, lab("prev = None", NH + 17, "out", 1.2) + lab("next = None", NH + 33, "out", 2.2), [SX(1), D, SX(1), R, 5.0]);
+      A("M" + (x1 + CW / 2) + "," + (D + 27) + " C" + (x1 - 26) + "," + (D + 27) + " " + (SX(0) + W + 30) + "," + (R + 27) + " " + (SX(0) + W + 2) + "," + (R + 27), C, "in", 1.2, "late");   // ⑤ user:2.prev = head
+      A("M" + (x1 + W - CW / 2) + "," + (D + 14) + " C" + (x1 + W + 26) + "," + (D + 14) + " " + (SX(2) - 30) + "," + (R + 14) + " " + (SX(2) - 2) + "," + (R + 14), C, "in", 2.2, "late"); // ⑥ user:2.next = user:5
+      A("M" + (SX(0) + W - CW / 2) + "," + (R + 14) + " C" + (SX(0) + W + 40) + "," + (R + 14) + " " + (x1 - 40) + "," + (D + 14) + " " + (x1 - 2) + "," + (D + 14), C, "in", 3.2, "late"); // ⑦ head.next = user:2
+      A("M" + (SX(2) + CW / 2) + "," + (R + 27) + " C" + (SX(2) - 40) + "," + (R + 27) + " " + (x1 + W + 40) + "," + (D + 27) + " " + (x1 + W + 2) + "," + (D + 27), C, "in", 4.2, "late"); // ⑧ user:5.prev = user:2
+      badges += badge(SX(0) + W - CW / 2, R - 12, "⑦", 3.2, 5.4) + badge(SX(2) + CW / 2, R - 12, "⑧", 4.2, 5.4);
+      A(nx(0, 1), C, "in", 5.6); A(pv(0, 1), C, "in", 5.6); A(nx(1, 2), C, "in", 5.6); A(pv(1, 2), C, "in", 5.6);
+      nodes += node("head", SX(0), R, "nil", "dot") + node("user:4", SX(3), R, "dot", "dot") + node("tail", SX(4), R, "dot", "nil") +
+        node("user:5", SX(2), R, "dot", "dot", '<text class="z-lab good za-in" style="--d:.6s" x="' + (W / 2 + 14) + '" y="-10" text-anchor="middle">next_node</text>');
+      nodes += node("user:2", 0, 0, ["nil", "dot", 1.2], ["nil", "dot", 2.2],
+        '<g class="za-out" style="--d:5.4s">' + badge(CW / 2, NH + 13, "⑤", 1.2) + badge(W - CW / 2, NH + 13, "⑥", 2.2) + "</g>", [x1, D, x1, R, 5.0]);
+      late = '<g class="za-out" style="--d:5.4s">' + late + "</g>";
     }
-    // 올라간 뒤에는 곡선 화살표와 번호를 지운다
-    const svgBody = ph === 2 ? '<g class="za-out" style="--d:5.4s">' + arrows.split("<path").filter((p, i) => i > 0 && /C/.test(p.split('d="')[1] || "")).map((p) => "<path" + p).join("") + badges + "</g>" + arrows.split("<path").filter((p, i) => i > 0 && !/C/.test(p.split('d="')[1] || "")).map((p) => "<path" + p).join("") : arrows + badges;
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
-    const svg = '<svg class="zsv" viewBox="0 0 574 262" role="img" aria-label="move_to_front 애니메이션">' + defs + svgBody + nodes + "</svg>";
-    // 오른쪽: 실제 호출 순서 (지금 실행되는 줄이 차례로 켜짐)
+    const svg = '<svg class="zsv" viewBox="0 0 726 ' + (D + NH + 30) + '" role="img" aria-label="move_to_front 애니메이션">' + defs + arrows + late + nodes + badges + fieldNames + "</svg>";
+    // 아래: 실제 호출 순서. 지금 실행되는 줄이 켜진다
     const L = (cls, d, code, note, f) => '<div class="' + cls + (f ? " f" : "") + '" style="--d:' + d + 's">' + code + (note ? "<i>" + note + "</i>" : "") + "</div>";
     const u = ph === 1 ? "run" : "", k = ph === 2 ? "run" : "todo";
-    const tree =
-      L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = Record의 lru_node (user:2)", true) +
-      L(u, 0.3, "&nbsp;├ if head.next is node:", "head.next = user:5 → 아니요") +
-      L(u, 0.6, "&nbsp;├ self._unlink(node)", "", true) +
-      L(u, 1.0, "&nbsp;│&nbsp; ① node.prev.next = node.next", "user:4.next = tail") +
-      L(u, 2.0, "&nbsp;│&nbsp; ② node.next.prev = node.prev", "tail.prev = user:4") +
-      L(u, 3.0, "&nbsp;│&nbsp; ③ node.prev = None", "") +
-      L(u, 3.8, "&nbsp;│&nbsp; ④ node.next = None", "") +
-      L(k, 0.2, "&nbsp;└ self._link_after(self.head, node)", "", true) +
-      L(k, 0.6, "&nbsp;&nbsp;&nbsp;&nbsp; next_node = prev_node.next", "= user:5") +
-      L(k, 1.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑤ node.prev = prev_node", "user:2.prev = head") +
-      L(k, 2.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑥ node.next = next_node", "user:2.next = user:5") +
-      L(k, 3.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑦ prev_node.next = node", "head.next = user:2") +
-      L(k, 4.2, "&nbsp;&nbsp;&nbsp;&nbsp; ⑧ next_node.prev = node", "user:5.prev = user:2");
+    const top = '<div class="ztree ztop">' + L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = Record의 lru_node (user:2 노드)", true) +
+      L(u, 0.3, "&nbsp;if self.head.next is node:", "head.next = user:5 → 아니요, 옮긴다") + "</div>";
+    const c1 = '<div class="ztree">' + L(u, 0.6, "self._unlink(node)", "떼기", true) +
+      L(u, 1.0, "① node.prev.next = node.next", "user:4.next = tail") + L(u, 2.0, "② node.next.prev = node.prev", "tail.prev = user:4") +
+      L(u, 3.0, "③ node.prev = None", "user:2.prev = ∅") + L(u, 3.8, "④ node.next = None", "user:2.next = ∅") + "</div>";
+    const c2 = '<div class="ztree">' + L(k, 0.2, "self._link_after(self.head, node)", "붙이기", true) +
+      L(k, 0.6, "next_node = prev_node.next", "= user:5") + L(k, 1.2, "⑤ node.prev = prev_node", "user:2.prev = head") +
+      L(k, 2.2, "⑥ node.next = next_node", "user:2.next = user:5") + L(k, 3.2, "⑦ prev_node.next = node", "head.next = user:2") +
+      L(k, 4.2, "⑧ next_node.prev = node", "user:5.prev = user:2") + "</div>";
     const head = ph === 1 ? "확대 1/2 · move_to_front → _unlink(node): 리스트에서 떼기" : "확대 2/2 · move_to_front → _link_after(head, node): 맨 앞에 붙이기";
-    const cap = ph === 1 ? "빨강 = 이번에 바뀌는 연결 · 오른쪽에서 켜지는 줄과 같은 순서로 바뀝니다" : "초록 = 이번에 바뀌는 연결 · 다 붙이면 user:2가 head 바로 뒤로 올라갑니다";
-    return '<div class="zhd"><div class="zh">' + head + '</div><button class="zre" type="button">다시 보기</button></div>' +
-      '<div class="zgrid"><div>' + svg + '<div class="zcap">' + cap + '</div></div><div class="ztree">' + tree + "</div></div>";
+    return '<div class="zhd"><div class="zh">' + head + '</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' +
+      '<div class="zsc">' + svg + '</div>' + top + '<div class="zcols">' + c1 + c2 + "</div>";
   }
+
 
 
 
@@ -825,6 +833,7 @@ code, .mono { font-family: var(--mono); }
   // 확대 그림: 터미널은 보이게 두고, 해시맵 패널 자리부터 무대 끝까지 덮는다 (무대 높이는 그대로)
   function renderZoom(s) {
     const zb = $("zoom");
+    zb.classList.remove("paused");
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
@@ -846,7 +855,12 @@ code, .mono { font-family: var(--mono); }
     idx = keep; shown = null;
   }
 
-  $("zoom").addEventListener("click", (e) => { if (e.target.closest(".zre")) renderZoom(S[idx]); });
+  $("zoom").addEventListener("click", (e) => {
+    const zb = $("zoom");
+    if (e.target.closest(".zre")) { zb.classList.remove("paused"); renderZoom(S[idx]); return; }
+    const pb = e.target.closest(".zpa"); if (!pb) return;
+    const on = zb.classList.toggle("paused"); pb.textContent = on ? "계속" : "일시 멈춤";
+  });
   $("next").addEventListener("click", () => render(idx + 1));
   $("prev").addEventListener("click", () => render(idx - 1));
   $("first").addEventListener("click", () => render(0));
