@@ -409,8 +409,10 @@ code, .mono { font-family: var(--mono); }
   const fmtE = (e) => "(" + e[0].toFixed(1) + ", " + e[1] + ")";
   function heapZoomHTML(kind) {
     const C = HZ[kind];
-    const TS = [[190, 28], [100, 82], [280, 82], [55, 136]];          // 트리 칸 중심 (0 ~ 3번)
-    const CWD = 104, CHH = 28, AY = 178, AX = (i) => 16 + i * 108;     // 배열 칸
+    const P = !!C.plain, N = C.slots || 4;                              // plain = 원리 설명용 숫자 (키 없이 숫자만)
+    const fv = (e) => P ? String(e[0]) : e[0].toFixed(1), fe = (e) => P ? String(e[0]) : fmtE(e), W = (code, plain) => P ? plain : code;
+    const TS = [[190, 28], [100, 82], [280, 82], [55, 136], [145, 136], [235, 136], [325, 136]];   // 트리 칸 중심 (0 ~ 6번)
+    const CWD = P ? 56 : 104, CHH = 28, AY = 178, AX = (i) => 16 + i * (CWD + 4);     // 배열 칸
     const HOLD = [600, 8];                                            // 꺼낸 값(top) 자리
     const MOVE = 0.8, STEP = 1.2, EZ = "cubic-bezier(.4,0,.2,1)";
     let T = 0.5;
@@ -442,8 +444,8 @@ code, .mono { font-family: var(--mono); }
     const ring = (list) => put("ring", list.map(ringT).join(""));
     const lit = (id) => { (lits[id] = lits[id] || []).push(T); };
     // 배열 칸(실제로 있는 칸 = 진하게)과 트리 선(그 칸이 있을 때만)
-    const cellTr = [0, 1, 2, 3].map((i) => tr({ o: i < C.init.length ? 1 : 0 }));
-    const edgeTr = [0, 1, 2, 3].map((i) => tr({ o: i > 0 && i < C.init.length && !C.build ? 1 : 0 }));
+    const cellTr = Array.from({ length: N }, (_, i) => i).map((i) => tr({ o: i < C.init.length ? 1 : 0 }));
+    const edgeTr = Array.from({ length: N }, (_, i) => i).map((i) => tr({ o: i > 0 && i < C.init.length && !C.build ? 1 : 0 }));
     // 항목: 트리 노드 + 배열 칸 안의 튜플, 같은 시각에 같이 움직인다
     const mkItem = (e, i) => ({ e: e,
       tn: tr(C.build ? { x: AX(i) + CWD / 2, y: AY + CHH / 2, o: 0 } : { x: TS[i][0], y: TS[i][1], o: 1 }),
@@ -464,27 +466,27 @@ code, .mono { font-family: var(--mono); }
       items.push(it); arr.push(it);
       put("hold", '<text class="hz-cap" x="452" y="26">item = 넣을 값 →</text>');
       it.ch.go(T, 0.3, { x: HOLD[0], y: HOLD[1], o: 1 });
-      say(["push(item)", "item = " + fmtE(e)]); T += STEP;
+      say(W(["push(item)", "item = " + fe(e)], ["넣을 값 " + fe(e)])); T += STEP;
       lit("append"); clear("hold");
       it.ch.go(T, MOVE, { x: AX(i), y: AY, o: 1 }); it.tn.go(T + MOVE, 0.3, { x: TS[i][0], y: TS[i][1], o: 1 });
       cellOn(i, true); setLen(arr.length); ring([i]);
-      say(["append: 배열 맨 끝 [" + i + "]에 넣음", "트리로 읽으면 [" + ((i - 1) >> 1) + "]의 자식 자리"]);
+      say([W("append: ", "① ") + "배열 맨 끝 [" + i + "]에 넣음", "트리로 읽으면 [" + ((i - 1) >> 1) + "]의 자식 자리"]);
       T += STEP * 1.2;
-      lit("call"); setVar(0, "index = " + i); say(["_heapify_up(" + i + ") 호출"]); T += STEP;
+      lit("call"); setVar(0, W("index = ", "내 번호 = ") + i); say(W(["_heapify_up(" + i + ") 호출"], ["규칙이 깨질 수 있는 곳은", "새 값과 그 부모 사이 한 곳뿐"])); T += STEP;
       let idx = i;
       while (true) {
         lit("while");
-        if (idx === 0) { clear("ring"); clear("v1"); say(["index = 0 → while 조건 거짓", "맨 위에 도착, 끝"], "hz-m good"); T += STEP; break; }
+        if (idx === 0) { clear("ring"); clear("v1"); say(W(["index = 0 → while 조건 거짓", "맨 위에 도착, 끝"], ["맨 위 [0]에 도착 → 끝"]), "hz-m good"); T += STEP; break; }
         T += 0.5;
         const p = (idx - 1) >> 1;
-        lit("parent"); setVar(1, "parent = (" + idx + " − 1) // 2 = " + p); ring([idx, p]); say(["부모 칸 계산"]); T += STEP;
+        lit("parent"); setVar(1, W("parent", "부모 번호") + " = (" + idx + " − 1) // 2 = " + p); ring([idx, p]); say(["부모 칸 계산"]); T += STEP;
         lit("if");
         if (lt(arr[idx], arr[p])) {
-          say([arr[idx].e[0].toFixed(1) + " < " + arr[p].e[0].toFixed(1) + " → 예, 부모보다 작음"], "hz-m good"); T += STEP;
-          lit("swap"); swap(idx, p); say(["_swap(" + idx + ", " + p + "): 두 칸을 맞바꿈"]); T += STEP;
-          idx = p; setVar(0, "index = " + idx); clear("v1"); T += 0.6;
+          say([fv(arr[idx].e) + " < " + fv(arr[p].e) + " → 예, 부모보다 작음"], "hz-m good"); T += STEP;
+          lit("swap"); swap(idx, p); say(W(["_swap(" + idx + ", " + p + "): 두 칸을 맞바꿈"], ["부모 [" + p + "]와 자리 바꿈 → 한 층 위로"])); T += STEP;
+          idx = p; setVar(0, W("index = ", "내 번호 = ") + idx); clear("v1"); T += 0.6;
         } else {
-          say([arr[idx].e[0].toFixed(1) + " < " + arr[p].e[0].toFixed(1) + " → 아니요", "부모보다 크니 그대로, break"]); T += STEP;
+          say([fv(arr[idx].e) + " < " + fv(arr[p].e) + " → 아니요", W("부모보다 크니 그대로, break", "부모보다 크니 규칙 그대로 → 끝")]); T += STEP;
           lit("break"); clear("ring"); T += STEP * 0.6; break;
         }
       }
@@ -496,8 +498,8 @@ code, .mono { font-family: var(--mono); }
       const top = { e: orig.e, tn: null, ch: tr({ x: AX(0), y: AY, o: 0 }) }; items.push(top);
       lit("p_top"); ring([0]);
       top.ch.go(T, 0.05, { x: AX(0), y: AY, o: 1 }).go(T + 0.06, MOVE, { x: HOLD[0], y: HOLD[1], o: 1 });
-      put("hold", '<text class="hz-cap" x="452" y="26">top = 챙겨 둔 값 →</text>');
-      say(["top = self._items[0]", "맨 위 값을 top에 챙김 ([0]에는 아직 그대로)"]); T += STEP;
+      put("hold", '<text class="hz-cap" x="452" y="26">' + W("top = 챙겨 둔 값 →", "꺼낸 값 (가장 작은 값) →") + "</text>");
+      say(W(["top = self._items[0]", "맨 위 값을 top에 챙김 ([0]에는 아직 그대로)"], ["① 맨 위 [0] = 가장 작은 값", "이 값을 꺼내 줌"])); T += STEP;
       lit("p_last");
       if (n === 1) {
         orig.ch.go(T, 0.4, { x: AX(0), y: AY - 14, o: 0 }); orig.tn.go(T, 0.4, { x: TS[0][0], y: TS[0][1], o: 0 });
@@ -506,35 +508,35 @@ code, .mono { font-family: var(--mono); }
       const last = arr[n - 1];
       last.ch.go(T, 0.5, { x: AX(n - 1), y: AY - 16, o: 1 }); last.tn.go(T, 0.5, { x: TS[n - 1][0] + 12, y: TS[n - 1][1] - 12, o: 1 });
       cellOn(n - 1, false); setLen(n - 1); ring([n - 1]);
-      setVar(0, "last = " + fmtE(last.e));
-      say(["last = self._items.pop()", "맨 끝 [" + (n - 1) + "]을 배열에서 뺌"]); T += STEP;
+      setVar(0, W("last = ", "맨 끝 값 = ") + fe(last.e));
+      say(W(["last = self._items.pop()", "맨 끝 [" + (n - 1) + "]을 배열에서 뺌"], ["② 맨 끝 [" + (n - 1) + "] 값을 배열에서 뺌"])); T += STEP;
       lit("p_set0"); moveTo(last, 0); ring([0]);
       orig.ch.go(T + 0.35, 0.35, { x: AX(0), y: AY, o: 0 }); orig.tn.go(T + 0.35, 0.35, { x: TS[0][0], y: TS[0][1], o: 0 });
-      say(["self._items[0] = last", "[0]의 옛 값 " + fmtE(orig.e) + "를 last로 덮어씀"]); T += STEP;
+      say(W(["self._items[0] = last", "[0]의 옛 값 " + fe(orig.e) + "를 last로 덮어씀"], ["③ 그 값을 맨 위 [0]에 놓음", "모양은 그대로, 순서 규칙만 깨졌을 수 있음"])); T += STEP;
       arr = [last].concat(arr.slice(1, n - 1));
-      lit("p_down"); say(["_heapify_down(0): 아래로 내려 보내기"]); T += STEP * 0.8;
+      lit("p_down"); say(W(["_heapify_down(0): 아래로 내려 보내기"], ["④ 자식과 비교하며 아래로 내림"])); T += STEP * 0.8;
       let idx = 0; const count = arr.length;
       while (true) {
         const l = 2 * idx + 1, r = 2 * idx + 2;
-        lit("d_lr"); setVar(0, "index = " + idx); setVar(1, "left = 2·" + idx + "+1 = " + l + ",  right = " + r); clear("v2");
-        say(["자식 칸 계산 (개수 count = " + count + ")"]); T += STEP;
+        lit("d_lr"); setVar(0, W("index = ", "내 번호 = ") + idx); setVar(1, W("left = 2·" + idx + "+1 = " + l + ",  right = " + r, "자식 번호 = 2·" + idx + "+1 = " + l + ",  2·" + idx + "+2 = " + r)); clear("v2");
+        say(["자식 칸 계산 (" + W("개수 count = " + count, "값이 " + count + "개") + ")"]); T += STEP;
         if (l >= count) {
-          lit("d_l"); ring([idx]); say(["left = " + l + " ≥ count " + count + " → 자식 없음"]); T += STEP;
-          lit("d_brk"); clear("ring"); say(["smallest == index → break, 끝"], "hz-m good"); T += STEP; break;
+          lit("d_l"); ring([idx]); say(W(["left = " + l + " ≥ count " + count + " → 자식 없음"], ["[" + l + "]는 배열 밖 → 자식 없음 (맨 아래)"])); T += STEP;
+          lit("d_brk"); clear("ring"); say(W(["smallest == index → break, 끝"], ["자식보다 작거나 자식이 없음", "→ 규칙이 맞음, 끝"]), "hz-m good"); T += STEP; break;
         }
         let sm = idx;
         lit("d_l"); ring(r < count ? [idx, l, r] : [idx, l]);
-        if (lt(arr[l], arr[sm])) { say(["left [" + l + "] " + arr[l].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → smallest = " + l]); sm = l; }
-        else say(["left [" + l + "] " + arr[l].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → 아니요"]);
-        setVar(2, "smallest = " + sm); T += STEP;
+        if (lt(arr[l], arr[sm])) { say([W("left", "왼쪽 자식") + " [" + l + "] " + fv(arr[l].e) + " < " + fv(arr[sm].e) + W(" → smallest = ", " → 더 작은 칸 = ") + l]); sm = l; }
+        else say([W("left", "왼쪽 자식") + " [" + l + "] " + fv(arr[l].e) + " < " + fv(arr[sm].e) + " → 아니요"]);
+        setVar(2, W("smallest = ", "가장 작은 칸 = ") + sm); T += STEP;
         lit("d_r");
         if (r < count) {
-          if (lt(arr[r], arr[sm])) { say(["right [" + r + "] " + arr[r].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → smallest = " + r]); sm = r; }
-          else say(["right [" + r + "] " + arr[r].e[0].toFixed(1) + " < " + arr[sm].e[0].toFixed(1) + " → 아니요"]);
-        } else say(["right = " + r + " ≥ count " + count + " → 없음"]);
-        setVar(2, "smallest = " + sm); T += STEP;
-        if (sm === idx) { lit("d_brk"); clear("ring"); say(["smallest == index → break, 끝"], "hz-m good"); T += STEP; break; }
-        lit("d_swap"); ring([idx, sm]); swap(idx, sm); say(["_swap(" + idx + ", " + sm + ") → index = " + sm]); T += STEP;
+          if (lt(arr[r], arr[sm])) { say([W("right", "오른쪽 자식") + " [" + r + "] " + fv(arr[r].e) + " < " + fv(arr[sm].e) + W(" → smallest = ", " → 더 작은 칸 = ") + r]); sm = r; }
+          else say([W("right", "오른쪽 자식") + " [" + r + "] " + fv(arr[r].e) + " < " + fv(arr[sm].e) + " → 아니요"]);
+        } else say(W(["right = " + r + " ≥ count " + count + " → 없음"], ["오른쪽 자식 [" + r + "]는 배열 밖 → 없음"]));
+        setVar(2, W("smallest = ", "가장 작은 칸 = ") + sm); T += STEP;
+        if (sm === idx) { lit("d_brk"); clear("ring"); say(W(["smallest == index → break, 끝"], ["자식보다 작거나 자식이 없음", "→ 규칙이 맞음, 끝"]), "hz-m good"); T += STEP; break; }
+        lit("d_swap"); ring([idx, sm]); swap(idx, sm); say(W(["_swap(" + idx + ", " + sm + ") → index = " + sm], ["더 작은 자식 [" + sm + "]과 자리 바꿈", "→ 한 층 아래로"])); T += STEP;
         idx = sm;
       }
       return top;
@@ -561,7 +563,7 @@ code, .mono { font-family: var(--mono); }
         sayS(['record = self._data.get("' + key + '")', rec === undefined ? "→ None (해시맵에 이 키가 없음)" : "→ Record, expire_at = " + rec.toFixed(1)]); T += STEP;
         lit("s_if");
         if (rec !== undefined && rec === top.e[0]) {
-          sayS([rec.toFixed(1) + " == " + top.e[0].toFixed(1) + " → 진짜 만료", '_delete("' + key + '") → 키를 지움'], "hz-m s bad");
+          sayS([rec.toFixed(1) + " == " + fv(top.e) + " → 진짜 만료", '_delete("' + key + '") → 키를 지움'], "hz-m s bad");
           lit("s_del"); top.mark = { t: T, c: "del" }; top.ch.go(T + 1.4, 0.6, { x: HOLD[0], y: HOLD[1] + 6, o: 0 });
         } else {
           sayS(["record가 None → 조건이 거짓", "키는 건드리지 않고, 꺼낸 항목만 버림"], "hz-m s good");
@@ -576,22 +578,35 @@ code, .mono { font-family: var(--mono); }
     if (C.build) {
       setLen(arr.length);
       say(["힙에 실제로 저장된 것은 이 배열 하나"]); T += STEP;
+      const quick = arr.length > 3 ? 0.8 : 1;
       arr.forEach((it, i) => {
         lit(i === 0 ? "s0" : "s1"); ring([i]);
         it.tn.go(T, MOVE, { x: TS[i][0], y: TS[i][1], o: 1 });
         if (i > 0) edgeTr[i].go(T + MOVE * 0.6, 0.3, { o: 1 });
-        say(i === 0 ? ["[0] = 맨 위 (부모가 없음)"] : ["[" + i + "]의 부모 = (" + i + " − 1) // 2 = 0"]);
-        T += STEP * 1.2;
+        say(i === 0 ? ["[0] = 맨 위 (부모가 없음)"] : ["[" + i + "]의 부모 = (" + i + " − 1) // 2 = [" + ((i - 1) >> 1) + "]"]);
+        T += STEP * 1.2 * quick;
       });
-      lit("s2"); ring([0, 1, 2]); say(["[0]의 자식 = 2·0+1 = 1,  2·0+2 = 2"]); T += STEP * 1.2;
-      lit("s3"); ring([0, 1]); say(["규칙: 부모 ≤ 자식", arr[0].e[0].toFixed(1) + " ≤ " + arr[1].e[0].toFixed(1) + " ✓"], "hz-m good"); T += STEP;
-      ring([0, 2]); say(["규칙: 부모 ≤ 자식", arr[0].e[0].toFixed(1) + " ≤ " + arr[2].e[0].toFixed(1) + " ✓"], "hz-m good"); T += STEP;
-      lit("s4"); ring([0]); say(["그래서 가장 작은 값은 늘 [0]", "peek()는 [0]만 봄 → O(1)"], "hz-m good"); T += STEP * 1.3;
-      clear("ring"); put("next", '<circle class="hz-ring dash" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring dash" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>');
-      lit("s1"); say(["다음에 넣으면 맨 끝 [3]", "부모 = (3 − 1) // 2 = 1"]); T += STEP * 1.4;
-      lit("s5"); say(["넣기: push → 위로 올리며 규칙 맞춤", "꺼내기: pop → 아래로 내리며 규칙 맞춤"], "hz-m good"); T += STEP * 1.4;
+      lit("s2"); ring([0, 1, 2]); say(["[0]의 자식 = 2·0+1 = [1],  2·0+2 = [2]"]); T += STEP * 1.2;
+      if (arr.length > 4) { ring([1, 3, 4]); say(["[1]의 자식 = 2·1+1 = [3],  2·1+2 = [4]"]); T += STEP * 1.2; }
+      lit("s3");
+      for (let i = 1; i < arr.length; i++) {
+        const pi = (i - 1) >> 1; ring([pi, i]);
+        say(["규칙: 부모 ≤ 자식", "[" + pi + "] " + fv(arr[pi].e) + " ≤ [" + i + "] " + fv(arr[i].e) + " ✓"], "hz-m good"); T += STEP * quick;
+      }
+      if (P) {
+        lit("s6"); ring([1, 2]); say(["형제 [1] " + fv(arr[1].e) + ", [2] " + fv(arr[2].e) + " 사이엔 규칙 없음", "전체를 정렬한 것이 아님"]); T += STEP * 1.6;
+        lit("s4"); ring([3, 1, 0]); say(["어느 칸에서든 부모를 따라 올라가면", fv(arr[3].e) + " ≥ " + fv(arr[1].e) + " ≥ " + fv(arr[0].e) + " → 점점 작아지고 끝은 [0]"], "hz-m good"); T += STEP * 1.8;
+      }
+      lit("s4"); ring([0]); say(["그래서 가장 작은 값은 늘 [0]", W("peek()는 [0]만 봄 → O(1)", "맨 위만 보면 됨 → O(1)")], "hz-m good"); T += STEP * 1.3;
+      const nx = arr.length;
+      if (nx < N) {
+        clear("ring"); put("next", '<circle class="hz-ring dash" cx="' + TS[nx][0] + '" cy="' + TS[nx][1] + '" r="26"/><rect class="hz-ring dash" x="' + (AX(nx) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>');
+        lit("s1"); say(["다음에 넣으면 맨 끝 [" + nx + "]", "부모 = (" + nx + " − 1) // 2 = [" + ((nx - 1) >> 1) + "]"]); T += STEP * 1.4;
+      }
+      lit("s5"); say(["넣기: 위로 올리며 규칙 맞춤", "꺼내기: 아래로 내리며 규칙 맞춤"], "hz-m good"); T += STEP * 1.4;
     }
-    if (C.push) { push(C.push); put("stale", '<circle class="hz-ring stale" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring stale" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>'); }
+    if (C.push) { push(C.push); if (C.staleRing) put("stale", '<circle class="hz-ring stale" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring stale" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>'); }
+    if (C.pop) { pop(); clear("ring"); clear("v0"); clear("v1"); clear("v2"); }
     if (C.now !== undefined) cleanup();
     if (C.end) { say(C.end, "hz-m good"); T += STEP * 1.5; }
     const END = T + 0.5;
@@ -600,13 +615,13 @@ code, .mono { font-family: var(--mono); }
     let g = "";
     // 트리 칸(점선 동그라미)과 [번호], 배열 칸(점선 네모)과 [번호]
     const lab = [[-34, -16], [-40, -18], [28, -18], [-40, -16]];
-    for (let i = 0; i < 4; i++) {
-      g += '<circle class="hz-slot" cx="' + TS[i][0] + '" cy="' + TS[i][1] + '" r="22"/><text class="hz-ix" x="' + (TS[i][0] + lab[i][0]) + '" y="' + (TS[i][1] + lab[i][1]) + '">[' + i + "]</text>";
+    for (let i = 0; i < N; i++) {
+      g += '<circle class="hz-slot" cx="' + TS[i][0] + '" cy="' + TS[i][1] + '" r="22"/><text class="hz-ix" x="' + (TS[i][0] + (lab[i] || [-38, -14])[0]) + '" y="' + (TS[i][1] + (lab[i] || [-38, -14])[1]) + '">[' + i + "]</text>";
       if (i > 0) { const p = TS[(i - 1) >> 1]; g += '<line class="hz-edge hzk" style="' + anim(edgeTr[i], opa, END) + '" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + TS[i][0] + '" y2="' + TS[i][1] + '"/>'; }
       g += '<rect class="hz-cellb" x="' + AX(i) + '" y="' + AY + '" width="' + CWD + '" height="' + CHH + '" rx="6"/><rect class="hz-cell hzk" style="' + anim(cellTr[i], opa, END) + '" x="' + AX(i) + '" y="' + AY + '" width="' + CWD + '" height="' + CHH + '" rx="6"/>' +
         '<text class="hz-ix" x="' + (AX(i) + CWD / 2) + '" y="' + (AY - 5) + '" text-anchor="middle">[' + i + "]</text>";
     }
-    if (!C.build) g += '<text class="hz-cap" x="452" y="52">지역 변수</text>';
+    if (!C.build) g += '<text class="hz-cap" x="452" y="52">' + W("지역 변수", "계산") + "</text>";
     // 글자·강조 (보이는 시간 창)
     wins.forEach((w) => {
       const t = tr({ o: 0 }); t.go(w.t0, 0.25, { o: 1 }); if (w.t1 !== null) t.go(Math.max(w.t1, w.t0 + 0.3), 0.2, { o: 0 });
@@ -614,10 +629,10 @@ code, .mono { font-family: var(--mono); }
     });
     // 항목 (꺼낸 뒤 표시: 빨강 = 진짜 만료로 삭제, 회색 점선 = 낡은 항목이라 버림)
     items.forEach((it) => {
-      if (it.tn) g += '<g class="hzk" style="' + anim(it.tn, pos, END) + '"><circle class="hz-c" r="22"/><text class="hz-t" y="-1" text-anchor="middle">' + it.e[0].toFixed(1) + '</text><text class="hz-k" y="12" text-anchor="middle">' + it.e[1] + "</text></g>";
+      if (it.tn) g += '<g class="hzk" style="' + anim(it.tn, pos, END) + '"><circle class="hz-c" r="22"/>' + (P ? '<text class="hz-t" y="5" text-anchor="middle" style="font-size:15px">' + fv(it.e) + "</text>" : '<text class="hz-t" y="-1" text-anchor="middle">' + fv(it.e) + '</text><text class="hz-k" y="12" text-anchor="middle">' + it.e[1] + "</text>") + "</g>";
       let mark = "";
       if (it.mark) { const t = tr({ o: 0 }); t.go(it.mark.t, 0.3, { o: 1 }); mark = '<rect class="hzk hz-ch ' + it.mark.c + '" style="' + anim(t, opa, END) + '" width="' + CWD + '" height="' + CHH + '" rx="6"/>'; }
-      g += '<g class="hzk" style="' + anim(it.ch, pos, END) + '"><rect class="hz-ch" width="' + CWD + '" height="' + CHH + '" rx="6"/>' + mark + '<text class="hz-ct" x="' + CWD / 2 + '" y="19" text-anchor="middle">' + fmtE(it.e) + "</text></g>";
+      g += '<g class="hzk" style="' + anim(it.ch, pos, END) + '"><rect class="hz-ch" width="' + CWD + '" height="' + CHH + '" rx="6"/>' + mark + '<text class="hz-ct" x="' + CWD / 2 + '" y="19" text-anchor="middle">' + fe(it.e) + "</text></g>";
     });
     const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 228" role="img" aria-label="' + C.title + '">' + g + "</svg></div>";
     // 코드 줄: 실행되는 순간 밝아진다 (반복문 안의 줄은 여러 번)
@@ -666,15 +681,36 @@ code, .mono { font-family: var(--mono); }
     { id: "s_del", c: sp(I4 + 2) + "self._delete(key)" }];
   const H3 = [[3.1, "user:2"], [10.0, "user:4"], [20.2, "user:5"]];
   const HZ = {
-    struct: { title: "확대 · 힙 = 배열 하나 (self._items), 트리는 그 배열을 읽는 방법", init: H3, build: true,
-      code: [[{ f: "class MinHeap  <i>min_heap.py</i>" },
-        { id: "s0", c: sp(2) + "self._items = []", n: "저장하는 것은 배열 하나뿐. [0] = 맨 위" },
-        { id: "s1", c: sp(2) + "parent = (index - 1) // 2", n: "i번 칸의 부모 (_heapify_up이 씀)" },
-        { id: "s2", c: sp(2) + "left = 2*index + 1; right = 2*index + 2", n: "i번 칸의 자식 (_heapify_down이 씀)" },
-        { id: "s3", c: sp(2) + "부모 ≤ 자식", n: "넣고 뺄 때마다 이 규칙을 지키도록 자리를 바꿈" },
-        { id: "s4", c: sp(2) + "def peek(self): return self._items[0]", n: "가장 빠른 만료 = [0] → O(1)" },
-        { id: "s5", c: sp(2) + "push → _heapify_up,  pop → _heapify_down", n: "규칙을 지키는 메서드 (다음 확대 장면들)" }]] },
-    up: { title: "확대 · EXPIRE user:4 2 → push: 맨 끝에 넣고 부모와 비교하며 올라가기 (_heapify_up)", init: H3, push: [2.3, "user:4"],
+    c1: { title: "힙의 원리 ① · 모양과 규칙 (설명용 숫자)", plain: true, slots: 6, init: [[10, ""], [20, ""], [15, ""], [40, ""], [30, ""]], build: true,
+      code: [[{ f: "최소 힙의 모양과 규칙" },
+        { id: "s0", c: sp(2) + "저장하는 것은 배열 하나", n: "위층부터, 왼쪽부터 빈칸 없이 채움. [0] = 맨 위" },
+        { id: "s1", c: sp(2) + "부모 번호 = (내 번호 − 1) // 2" },
+        { id: "s2", c: sp(2) + "자식 번호 = 2 × 내 번호 + 1,  2 × 내 번호 + 2", n: "자식은 최대 2개" },
+        { id: "s3", c: sp(2) + "규칙: 부모 ≤ 자식", n: "모든 부모-자식 쌍에서" },
+        { id: "s6", c: sp(2) + "형제끼리, 다른 가지끼리는 순서 없음", n: "전체 정렬이 아니라서 빠름" },
+        { id: "s4", c: sp(2) + "→ 가장 작은 값은 항상 [0]", n: "보기 O(1)" },
+        { id: "s5", c: sp(2) + "넣기 = 위로 올리기,  꺼내기 = 아래로 내리기", n: "다음 두 장면" }]] },
+    c2: { title: "힙의 원리 ② · 넣기: 맨 끝에 넣고, 부모보다 작으면 위로 (설명용 숫자)", plain: true, slots: 6, init: [[10, ""], [20, ""], [15, ""], [40, ""], [30, ""]], push: [5, ""],
+      end: ["넣기 끝: 가장 작은 5가 맨 위", "바꾼 횟수 ≤ 층수 → O(log n)"],
+      code: [[{ f: "넣기 (push → _heapify_up)" },
+        { id: "append", c: sp(2) + "① 새 값을 배열 맨 끝에 넣는다", n: "모양(빈칸 없음)은 그대로" },
+        { id: "parent", c: sp(2) + "② 부모 번호 = (내 번호 − 1) // 2" },
+        { id: "if", c: sp(2) + "③ 부모보다 작은가?" },
+        { id: "swap", c: sp(I4) + "예 → 부모와 자리를 바꾸고 ②로", n: "한 층 위로" },
+        { id: "break", c: sp(I4) + "아니요 → 끝", n: "규칙이 이미 맞음" },
+        { id: "while", c: sp(2) + "④ 맨 위 [0]에 닿아도 끝" }]] },
+    c3: { title: "힙의 원리 ③ · 꺼내기: 맨 위를 꺼내고, 맨 끝 값을 위에서 아래로 (설명용 숫자)", plain: true, slots: 6, init: [[5, ""], [20, ""], [10, ""], [40, ""], [30, ""], [15, ""]], pop: true,
+      end: ["꺼내기 끝: 다음으로 작은 10이 맨 위", "바꾼 횟수 ≤ 층수 → O(log n)"],
+      code: [[{ f: "꺼내기 (pop → _heapify_down)" },
+        { id: "p_top", c: sp(2) + "① 맨 위 [0] = 가장 작은 값을 꺼낸다" },
+        { id: "p_last", c: sp(2) + "② 배열 맨 끝 값을 뺀다" },
+        { id: "p_set0", c: sp(2) + "③ 그 값을 맨 위 [0]에 놓는다", n: "모양(빈칸 없음)은 그대로" },
+        { id: "d_lr", c: sp(2) + "④ 자식 번호 = 2 × 내 번호 + 1,  2 × 내 번호 + 2" },
+        { id: "d_l", c: sp(2) + "⑤ 나와 두 자식 중 가장 작은 칸을 고른다", n: "왼쪽 자식부터 비교" },
+        { id: "d_r", c: sp(I4) + "오른쪽 자식도 비교", n: "더 작은 자식을 올려야 다른 자식보다도 작음" },
+        { id: "d_swap", c: sp(2) + "⑥ 자식이 더 작으면 그 자식과 바꾸고 ④로", n: "한 층 아래로" },
+        { id: "d_brk", c: sp(2) + "⑦ 내가 가장 작거나 자식이 없으면 끝" }]] },
+    up: { title: "확대 · EXPIRE user:4 2 → push: 맨 끝에 넣고 부모와 비교하며 올라가기 (_heapify_up)", init: H3, push: [2.3, "user:4"], staleRing: true,
       end: ["맨 끝 (10.0, user:4)는 Record의 2.3과 달라서", "이제 낡은 항목 (지우지 않고 그대로 둠)"], code: [CODE_PUSH] },
     pop1: { title: "확대 · GET user:2 → 먼저 _remove_expired_keys, 첫 바퀴 (pop → _heapify_down)", init: [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]],
       now: 3.5, rec: { "user:4": 2.3 }, rounds: 1, code: [CODE_CLEAN, CODE_POP] },
@@ -1052,14 +1088,20 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 3, clock: 0.2, termAdd: ["EXPIRE user:5 20", "(integer) 1"], heap: H3, exp: { "user:4": 10.0, "user:2": 3.1, "user:5": 20.2 },
     hot: { heap: [2], bucket: 6 }, chips: ["hash", "heap"],
     title: "EXPIRE user:5 20 → 맨 끝 [2]에 들어감",
-    text: "20.2초는 배열 맨 끝 [2]에 들어가고, 더 빠른 3.1초가 그대로 [0]에 있습니다. 이제 힙에 값이 3개 있으니, 이 실제 값으로 힙이 어떻게 배치되는지 봅니다." });
+    text: "20.2초는 배열 맨 끝 [2]에 들어가고, 더 빠른 3.1초가 그대로 [0]에 있습니다. 힙이 어떤 규칙으로 [0]을 가장 빠른 만료로 유지하는지, 다음 세 장면에서 원리부터 봅니다." });
   add({ ch: 3, zoom: 7, hot: {}, chips: ["heap"],
-    title: "확대: 힙은 배열 하나, 트리는 그 배열을 읽는 방법",
-    text: "힙에 실제로 저장된 것은 배열 <b>self._items</b> 하나입니다. [0]을 맨 위로 두고, i번 칸의 부모를 <b>(i − 1) // 2</b>번, 자식을 <b>2i + 1</b>번과 <b>2i + 2</b>번으로 읽으면 트리가 됩니다. 지키는 규칙은 <b>부모 ≤ 자식</b> 하나라서, 가장 작은 값은 늘 [0]에 있습니다." });
+    title: "힙의 원리 ①: 배열 하나를 트리로 읽고, 규칙은 '부모 ≤ 자식' 하나",
+    text: "여기서부터 세 장면은 <b>설명용 숫자</b>(10, 20, 15, 40, 30)로 힙이 움직이는 원리만 봅니다. 힙은 배열 하나이고, i번 칸의 부모를 (i − 1) // 2번, 자식을 2i + 1번과 2i + 2번으로 읽으면 트리가 됩니다. 규칙은 <b>부모 ≤ 자식</b> 하나뿐이라 전체가 정렬되지는 않지만, 어느 칸에서든 부모를 따라 올라가면 값이 작아지므로 가장 작은 값은 항상 [0]에 있습니다." });
+  add({ ch: 3, zoom: 12, hot: {}, chips: ["heap"],
+    title: "힙의 원리 ②: 넣기 = 맨 끝에 넣고 위로 올리기",
+    text: "새 값 5를 배열 맨 끝에 넣으면 모양은 그대로이고, 규칙이 깨질 수 있는 곳은 <b>새 값과 그 부모 사이</b> 한 곳뿐입니다. 부모보다 작으면 자리를 바꾸고, 올라간 자리에서 다시 부모와 비교합니다. 부모보다 크거나 맨 위에 닿으면 끝납니다. 한 층에 한 번씩만 바꾸므로 O(log n)입니다." });
+  add({ ch: 3, zoom: 13, hot: {}, chips: ["heap"],
+    title: "힙의 원리 ③: 꺼내기 = 맨 위를 꺼내고, 맨 끝 값을 아래로 내리기",
+    text: "가장 작은 값은 [0]이니 그것을 꺼냅니다. 빈 맨 위에는 <b>맨 끝 값</b>을 가져다 놓습니다(모양 유지). 그 값을 두 자식 중 <b>더 작은 쪽</b>과 비교해서, 자식보다 크면 바꾸고 아래에서 반복합니다. 더 작은 자식을 올려야 그 자식이 다른 자식보다도 작아서 규칙이 맞습니다." });
   add({ ch: 3, clock: 0.3, termAdd: ["EXPIRE user:4 2", null], heap: H3.concat([[2.3, "user:4"]]), exp: { "user:4": 2.3, "user:2": 3.1, "user:5": 20.2 },
     hot: { heap: [3], bucket: 5 }, chips: ["hash", "heap"],
     title: "EXPIRE user:4 2 → 같은 키에 EXPIRE를 다시",
-    text: "Record의 expire_at은 10.0에서 <b>2.3</b>으로 바뀝니다. 힙에는 (2.3, user:4)를 <b>새로</b> 넣고, 옛 항목 (10.0, user:4)는 그대로 둡니다. 힙 가운데에 있는 항목을 찾으려면 배열을 다 뒤져야(O(n)) 하기 때문입니다. 새 항목은 맨 끝 [3]에서 시작합니다." });
+    text: "Record의 expire_at은 10.0에서 <b>2.3</b>으로 바뀝니다. 힙에는 (2.3, user:4)를 <b>새로</b> 넣고, 옛 항목 (10.0, user:4)는 그대로 둡니다. 힙 가운데에 있는 항목을 찾으려면 배열을 다 뒤져야(O(n)) 하기 때문입니다. 새 항목은 맨 끝 [3]에서 시작합니다. 방금 본 넣기 원리가 실제 값으로 그대로 일어납니다." });
   add({ ch: 3, zoom: 8, hot: {}, chips: ["heap"],
     title: "확대: 맨 끝에서 부모와 비교하며 올라가기 (_heapify_up)",
     text: "[3]의 부모는 (3 − 1) // 2 = [1]. 2.3 < 10.0 이라 바꾸고, 이번엔 [1]의 부모 [0]과 비교합니다. 2.3 < 3.1 이라 한 번 더 바꿔서 맨 위에 닿습니다. 트리 높이만큼만 바꾸면 되니 O(log n)입니다." });
@@ -1374,7 +1416,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 6: zoomExpireHTML, 7: () => heapZoomHTML("struct"), 8: () => heapZoomHTML("up"),
+    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 6: zoomExpireHTML, 7: () => heapZoomHTML("c1"), 12: () => heapZoomHTML("c2"), 13: () => heapZoomHTML("c3"), 8: () => heapZoomHTML("up"),
       9: () => heapZoomHTML("pop1"), 10: () => heapZoomHTML("pop2"), 11: () => heapZoomHTML("stale") };
     zb.hidden = false; zb.innerHTML = Z[s.zoom] ? Z[s.zoom]() : zoomHTML(s.zoom);
   }
