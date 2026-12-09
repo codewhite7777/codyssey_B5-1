@@ -54,7 +54,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`doubly_linked_list.py`](../mini_redis/doubly_linked_list.py) `Node`, `_link_after`, `_unlink`
 
-**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (연결 6개가 바뀌는 과정) · 테스트 `TestDoublyLinkedList`
+**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (떼기 4줄 + 붙이기 4줄이 실행되는 과정) · 테스트 `TestDoublyLinkedList`
 
 ![이중 연결 리스트](images/doubly_linked_list.svg)
 
@@ -62,7 +62,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 |---|---|
 | 노드 | `prev`(앞), `next`(뒤), `data`(값) |
 | 양 끝 | 가짜 노드 `head`, `tail` → 빈 리스트, 맨 앞/맨 뒤 예외 처리가 필요 없음 |
-| 요구 메서드 6개 | 내부적으로 `_link_after`(연결선 4개) 또는 `_unlink`(연결선 2개)만 사용. 반복문 없음 (`__iter__`처럼 전체를 훑는 보조 메서드는 O(n)이고 LRU에는 쓰지 않음) |
+| 요구 메서드 6개 | 내부적으로 `_link_after`(연결 4개 설정) 또는 `_unlink`(이웃끼리 잇기 2줄 + 자기 연결 비우기 2줄)만 사용. 반복문 없음 (`__iter__`처럼 전체를 훑는 보조 메서드는 O(n)이고 LRU에는 쓰지 않음) |
 
 **말하기**
 > "노드가 앞과 뒤를 둘 다 기억하기 때문에, 노드 하나만 알면 앞 노드를 찾으러 걸어갈 필요 없이 바로 뗄 수 있습니다. 양 끝에 가짜 노드를 둬서 모든 연산이 '어떤 노드 뒤에 붙이기'와 '떼기' 두 가지로 끝나고, 리스트 길이와 상관없이 바꾸는 연결선 수가 같아서 O(1)입니다."

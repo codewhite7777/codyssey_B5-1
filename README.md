@@ -504,11 +504,13 @@ mini-redis> GET user:2
 move_to_front(node):  # node = user:2의 노드 (Record.lru_node로 바로 받음, 리스트를 훑지 않음)
     if head.next is node: return  # 이미 맨 앞이면 바꿀 게 없어서 끝
 
-    # 1) 떼기 (_unlink): 연결 2개
+    # 1) 떼기 (_unlink): 4줄
     node.prev.next = node.next  # user:3.next = tail   → 앞으로 읽을 때 user:2를 건너뜀
     node.next.prev = node.prev  # tail.prev   = user:3 → 뒤로 읽을 때도 user:2를 건너뜀
+    node.prev = None  # user:2.prev = None → 떼어 낸 노드의 옛 연결을 비움
+    node.next = None  # user:2.next = None
 
-    # 2) head 바로 뒤에 붙이기 (_link_after): 연결 4개
+    # 2) head 바로 뒤에 붙이기 (_link_after): 4줄
     next_node = head.next  # 지금 맨 앞(user:3)을 기억해 둠
     node.prev = head  # user:2.prev = head   → user:2의 앞은 head
     node.next = next_node  # user:2.next = user:3 → user:2의 뒤는 user:3
