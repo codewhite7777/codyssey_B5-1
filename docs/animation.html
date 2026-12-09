@@ -51,7 +51,7 @@ header { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px
 code, .mono { font-family: var(--mono); }
 
 /* chapters */
-.chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.chapters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
 .chapters button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--paper); color: var(--sub); cursor: pointer; }
 .chapters button[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -60,8 +60,8 @@ code, .mono { font-family: var(--mono); }
 .progress i { display: block; height: 100%; background: var(--cmd); width: 0; transition: width .35s ease; }
 
 /* narration */
-.narr { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 10px 0 12px;
-  display: grid; gap: 6px; align-content: start; }
+.narr { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin: 8px 0 8px;
+  display: grid; gap: 4px; align-content: start; }
 .narr .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--sub); }
 .narr h2 { font-size: 19px; margin: 0; line-height: 1.35; text-wrap: balance; }
 .narr p { margin: 0; }
@@ -106,12 +106,12 @@ code, .mono { font-family: var(--mono); }
 .chip.mem  { color: var(--bad);  background: var(--bad-bg); }
 
 /* stage */
-.stage { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 14px; align-items: start; }
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.32fr) minmax(0, .95fr); gap: 10px 14px; align-items: start; }
 @media (max-width: 1000px) { .stage { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .col-term { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .stage { grid-template-columns: minmax(0,1fr); } }
 .col { display: grid; gap: 14px; min-width: 0; }
-.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; position: relative; min-width: 0; }
-.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; position: relative; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .ph b { font-size: 15px; }
 .ph span { font-size: 12.5px; color: var(--sub); }
 .p-hash .ph b { color: var(--hash); } .p-list .ph b { color: var(--list); } .p-heap .ph b { color: var(--heap); }
@@ -135,16 +135,16 @@ code, .mono { font-family: var(--mono); }
 
 /* hash map */
 .calc { font-family: var(--mono); font-size: 12.5px; background: var(--hash-bg); color: var(--hash); border-radius: 8px;
-  padding: 6px 10px; margin-bottom: 10px; min-height: 32px; overflow-x: auto; white-space: nowrap; }
+  padding: 5px 10px; margin-bottom: 6px; min-height: 30px; overflow-x: auto; white-space: nowrap; }
 .calc.empty { background: transparent; color: var(--faint); border: 1px dashed var(--line); font-family: var(--font); }
 .calc b { font-weight: 700; }
 .load { font-size: 12.5px; font-weight: 700; color: var(--hash); }
 .load.over { color: var(--bad); }
-.cells { display: grid; gap: 4px; }
-.cell { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px;
+.cells { display: grid; gap: 2px; }
+.cell { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 28px;
   border-radius: 8px; padding: 2px 6px 2px 0; border: 1.5px solid transparent; }
 .cells.small { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: repeat(8, auto); grid-auto-flow: column; column-gap: 8px; }
-.cells.small .cell { min-height: 30px; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; }
+.cells.small .cell { min-height: 27px; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; }
 .cell .ix { font-family: var(--mono); font-size: 12.5px; color: var(--sub); text-align: center; border-right: 1px solid var(--line); }
 .cell.hot { border-color: var(--hash); background: var(--hash-bg); animation: ring .9s ease-out 1; }
 .cell.miss { border-color: var(--bad); background: var(--bad-bg); animation: ring .9s ease-out 1; }
@@ -161,7 +161,7 @@ code, .mono { font-family: var(--mono); }
 .chain.haslist > * + *::before { content: "↔"; position: absolute; left: -15px; top: 50%; transform: translateY(-50%); color: var(--sub); font-family: var(--font); font-weight: 400; font-size: 13px; }
 .sn { position: relative; flex: none; font-family: var(--mono); font-size: 11px; color: var(--sub); border: 1px dashed var(--faint); border-radius: 5px; padding: 1px 5px; line-height: 1.4; }
 .none { font-family: var(--mono); font-size: 12px; color: var(--faint); }
-.hleg { font-size: 12px; color: var(--sub); margin: -2px 0 10px; line-height: 1.9; }
+.hleg { font-size: 12px; color: var(--sub); margin: -2px 0 6px; line-height: 1.8; }
 .hleg .sn { font-size: 10.5px; padding: 0 4px; }
 .missb { font-size: 12px; font-weight: 700; color: var(--bad); padding-right: 4px; }
 .hn.chit { box-shadow: 0 0 0 3px var(--hash-bg), 0 0 0 4.5px var(--hash); }
@@ -171,7 +171,7 @@ code, .mono { font-family: var(--mono); }
 .tg.no { color: var(--bad); background: var(--bad-bg); }
 
 /* list */
-.lrow { display: flex; align-items: center; gap: 16px; overflow-x: auto; padding: 4px 2px 22px; }
+.lrow { display: flex; align-items: center; gap: 16px; overflow-x: auto; padding: 4px 2px 10px; }
 .ln { position: relative; flex: none; min-width: 0; text-align: center; border: 1.5px solid var(--list); background: var(--list-bg);
   color: var(--list); border-radius: 8px; padding: 8px 5px; font-family: var(--mono); font-size: 12px; font-weight: 700; }
 .ln.sent { min-width: 0; border-style: dashed; border-color: var(--faint); background: transparent; color: var(--sub); font-weight: 400; }
@@ -179,7 +179,7 @@ code, .mono { font-family: var(--mono); }
 .lcap { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 2px; }
 
 /* heap */
-.htree { position: relative; height: 176px; }
+.htree { position: relative; height: 162px; }
 .htree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .htree svg line { stroke: var(--faint); stroke-width: 1.5; }
 .hc { position: absolute; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%; border: 1.5px solid var(--heap);
@@ -187,7 +187,7 @@ code, .mono { font-family: var(--mono); }
 .hc b { font-size: 14px; color: var(--heap); font-variant-numeric: tabular-nums; }
 .hc small { font-family: var(--mono); font-size: 11px; color: var(--sub); }
 .hc.top { background: var(--heap-bg); }
-.hempty { height: 150px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
+.hempty { height: 140px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
 .harr { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .ha { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-family: var(--mono); font-size: 12px; }
 .ha i { font-style: normal; color: var(--faint); margin-right: 4px; }
@@ -222,7 +222,7 @@ code, .mono { font-family: var(--mono); }
 
 /* Record: 해시맵 칸에 든 값 상자 (무대 아래 가로 띠) */
 .col-term { grid-row: 1 / span 2; }
-.p-rec { grid-column: 2 / 4; grid-row: 2; padding: 10px 14px; }
+.p-rec { grid-column: 2 / 4; grid-row: 2; padding: 8px 14px; }
 .p-rec .ph { margin-bottom: 6px; }
 .p-rec .ph b { color: var(--cmd); }
 @media (max-width: 1000px) { .col-term { grid-row: auto; } .p-rec { grid-column: 1 / -1; grid-row: auto; } }
@@ -232,9 +232,9 @@ code, .mono { font-family: var(--mono); }
 .cells.small .rp { font-size: 0; padding: 0 4px; margin-left: 4px; }
 .cells.small .rp::after { content: "R"; font-size: 10.5px; }
 .rtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.rtab th { text-align: left; font-weight: 700; font-size: 11.5px; color: var(--sub); padding: 3px 8px; border-bottom: 1.5px solid var(--cmd); white-space: nowrap; }
+.rtab th { text-align: left; font-weight: 700; font-size: 11.5px; color: var(--sub); padding: 2px 8px; border-bottom: 1.5px solid var(--cmd); white-space: nowrap; }
 .rtab th.r { color: var(--cmd); font-family: var(--mono); }
-.rtab td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: baseline; }
+.rtab td { padding: 3px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: baseline; }
 .rtab td code { font-weight: 700; }
 .rtab td small { color: var(--sub); font-size: 11px; margin-left: 4px; }
 .rtab tr.focus td { background: var(--cmd-bg); }
@@ -294,7 +294,7 @@ code, .mono { font-family: var(--mono); }
       <section class="panel p-hash" data-panel="hash">
         <div class="ph"><b>해시맵</b><span id="loadinfo">배열 칸마다 리스트</span></div>
         <div class="calc empty" id="calc">SET · GET 때 칸 번호 계산이 여기 나옵니다</div>
-        <div class="hleg"><span class="none">None</span> = 아직 안 쓴 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 그 칸에 든 이중 연결 리스트 · 노드 = (키, <span class="rp">Record</span>) → 아래 Record 표 (16칸일 때는 <span class="rp">R</span>로 줄임)</div>
+        <div class="hleg"><span class="none">None</span> = 빈 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 칸의 리스트 · 노드 = (키, <span class="rp">Record</span>)</div>
         <div class="cells" id="cells"></div>
       </section>
     </div>
@@ -697,16 +697,16 @@ code, .mono { font-family: var(--mono); }
       rows.push({ r: r, old: old, focus: k === fk });
     });
     let shown = rows, more = "";
-    if (s.dim && rows.length > 2) { shown = rows.filter((x) => x.focus); more = '<div class="recmore">나머지 Record ' + (rows.length - shown.length) + "개는 이 장면에서 생략</div>"; }
+    if (s.dim && rows.length > 2) { shown = rows.filter((x) => x.focus); more = '<div class="recmore">' + (shown.length ? "나머지 " : "") + "Record " + (rows.length - shown.length) + "개는 이 장면에서 생략 (칸 번호만 봅니다)</div>"; }
     const td = (html, changed) => "<td" + (changed ? ' class="chg"' : "") + ">" + html + "</td>";
     const body = shown.map((x) => {
       const r = x.r, o = x.old, c = (f) => !!o && JSON.stringify(o[f]) !== JSON.stringify(r[f]);
       return '<tr class="' + (x.focus ? "focus" : "idle") + '">' + td("<code>" + esc(r.k) + "</code>") +
         td('<code>"' + esc(r.v) + '"</code>', c("v")) + td("<code>" + (r.kb + r.vb) + "</code>", c("v")) +
         td("<code>" + (r.exp === undefined ? "None" : r.exp.toFixed(1)) + "</code>", c("exp")) +
-        td(s.dim || r.pos < 0 ? "<code>–</code>" : '<code>Node("' + esc(r.k) + '")</code>') + "</tr>";
+        td('<code>Node("' + esc(r.k) + '")</code>') + "</tr>";
     }).join("");
-    $("recs").innerHTML = shown.length
+    $("recs").innerHTML = !rows.length ? '<p class="recnote">해시맵이 비어 있음</p>' : !shown.length ? more : shown.length
       ? '<div class="rwrap"><table class="rtab"><thead><tr><th>키</th><th class="r">value</th><th class="r">size</th><th class="r">expire_at</th><th class="r">lru_node</th></tr></thead><tbody>' + body + "</tbody></table></div>" + more
       : '<p class="recnote">해시맵이 비어 있음</p>';
     document.querySelectorAll(".ln.ptr, .hn.rsel").forEach((e) => e.classList.remove("ptr", "rsel"));
