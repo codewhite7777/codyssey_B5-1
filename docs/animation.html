@@ -455,7 +455,7 @@ code, .mono { font-family: var(--mono); }
     const badge = (x, y, n, t, out) => '<g class="za-in" style="--d:' + t + 's"><g' + (out ? ' class="za-out" style="--d:' + out + 's"' : "") + '><circle class="z-b ' + C + '" cx="' + x + '" cy="' + y + '" r="10"/><text class="z-bt" x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + n + "</text></g></g>";
     let badges = "";
     // 함수 안의 변수 이름표: 이 변수가 가리키는 노드 위에 붙인다 (저장된 값이 아니라 지역 변수)
-    const vtag = (name, cx, y, t) => { const w = name.length * 7.4 + 14; return '<g class="za-in" style="--d:' + (t || 0) + 's"><rect class="zvar" x="' + (cx - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="17" rx="8"/><text class="zvt" x="' + cx + '" y="' + (y + 1) + '" text-anchor="middle">' + name + "</text></g>"; };
+    const vtag = (name, cx, y, t, out) => { const w = name.length * 7.4 + 14; const tag = '<g class="za-in" style="--d:' + (t || 0) + 's"><rect class="zvar" x="' + (cx - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="17" rx="8"/><text class="zvt" x="' + cx + '" y="' + (y + 1) + '" text-anchor="middle">' + name + "</text></g>"; return out ? '<g class="za-out" style="--d:' + out + 's">' + tag + "</g>" : tag; };
     // 곧은 연결: a.next → b (위 줄), b.prev → a (아래 줄). 출발점 = 그 칸의 점
     const nx = (ia, ib) => "M" + (SX(ia) + W - CW / 2) + "," + (R + 14) + " L" + (SX(ib) - 2) + "," + (R + 14);
     const pv = (ia, ib) => "M" + (SX(ib) + CW / 2) + "," + (R + 27) + " L" + (SX(ia) + W + 2) + "," + (R + 27);
@@ -500,10 +500,12 @@ code, .mono { font-family: var(--mono); }
       badges += badge(SX(0) + W - CW / 2, R - 12, "⑦", 3.2, 5.4) + badge(SX(2) + CW / 2, R - 12, "⑧", 4.2, 5.4);
       A(nx(0, 1), C, "in", 5.6); A(pv(0, 1), C, "in", 5.6); A(nx(1, 2), C, "in", 5.6); A(pv(1, 2), C, "in", 5.6);
       nodes += node("head", SX(0), R, "nil", "dot") + node("user:4", SX(3), R, "dot", "dot") + node("tail", SX(4), R, "dot", "nil") +
-        node("user:5", SX(2), R, "dot", "dot", vtag("next_node", W / 2 + 14, -12, 0.6));
-      nodes = nodes.replace('<g style="transform:translate(' + SX(0) + "px," + R + 'px)">', '<g style="transform:translate(' + SX(0) + "px," + R + 'px)">' + vtag("prev_node", W / 2 - 14, -12, 0.2));
+        node("user:5", SX(2), R, "dot", "dot", vtag("next_node", W / 2 + 14, -12, 0.6, 6.6));
+      nodes = nodes.replace('<g style="transform:translate(' + SX(0) + "px," + R + 'px)">', '<g style="transform:translate(' + SX(0) + "px," + R + 'px)">' + vtag("prev_node", W / 2 - 14, -12, 0.2, 6.6));
       nodes += node("user:2", 0, 0, ["nil", "dot", 1.2], ["nil", "dot", 2.2],
-        '<g class="za-out" style="--d:5.4s">' + badge(CW / 2, NH + 13, "⑤", 1.2) + badge(W - CW / 2, NH + 13, "⑥", 2.2) + "</g>" + vtag("node", W / 2, NH + 16, 0), [x1, D, x1, R, 5.0]);
+        '<g class="za-out" style="--d:5.4s">' + badge(CW / 2, NH + 13, "⑤", 1.2) + badge(W - CW / 2, NH + 13, "⑥", 2.2) + "</g>" + vtag("node", W / 2, NH + 16, 0, 6.6), [x1, D, x1, R, 5.0]);
+      nodes += '<text class="z-lab good za-in" style="--d:6.6s" x="363" y="' + (D + 18) + '" text-anchor="middle">함수가 끝나면 지역 변수 이름표(node · prev_node · next_node)만 사라지고,</text>' +
+        '<text class="z-lab good za-in" style="--d:6.6s" x="363" y="' + (D + 38) + '" text-anchor="middle">user:2 노드와 바뀐 연결은 그대로 남습니다</text>';
       late = '<g class="za-out" style="--d:5.4s">' + late + "</g>";
     }
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
@@ -515,10 +517,10 @@ code, .mono { font-family: var(--mono); }
       L(ph === 1 ? "run" : "", 0, "move_to_front(node)", "node = record.lru_node → Record에 저장돼 있던 user:2 노드 (그림의 보라색 node)", true) +
       L(u, 0.25, "&nbsp;만약 head.next 가 node 이면 → 이미 맨 앞, 끝", "head.next = user:5, node = user:2 → 아님") +
       L(u, 0.45, "&nbsp;아니면 → 떼고(_unlink) 맨 앞에 붙인다(_link_after)", "같은 node를 두 함수에 그대로 넘김") + "</div>";
-    const c1 = '<div class="ztree">' + L(u, 0.6, "self._unlink(node)", "node = 같은 user:2 노드", true) +
+    const c1 = '<div class="ztree">' + L(u, 0.6, "self._unlink(node)", "_unlink의 지역 변수 node = 같은 user:2 노드", true) +
       L(u, 1.0, "① node.prev.next = node.next", "user:4.next = tail") + L(u, 2.0, "② node.next.prev = node.prev", "tail.prev = user:4") +
       L(u, 3.0, "③ node.prev = None", "user:2.prev = ∅") + L(u, 3.8, "④ node.next = None", "user:2.next = ∅") + "</div>";
-    const c2 = '<div class="ztree">' + L(k, 0.2, "self._link_after(self.head, node)", "prev_node = head", true) +
+    const c2 = '<div class="ztree">' + L(k, 0.2, "self._link_after(self.head, node)", "지역 변수 prev_node = head", true) +
       L(k, 0.6, "next_node = prev_node.next", "= user:5") + L(k, 1.2, "⑤ node.prev = prev_node", "user:2.prev = head") +
       L(k, 2.2, "⑥ node.next = next_node", "user:2.next = user:5") + L(k, 3.2, "⑦ prev_node.next = node", "head.next = user:2") +
       L(k, 4.2, "⑧ next_node.prev = node", "user:5.prev = user:2") + "</div>";
@@ -621,7 +623,7 @@ code, .mono { font-family: var(--mono); }
     text: "Record의 lru_node로 받은 user:2 노드를 move_to_front에 넘깁니다. 맨 앞이 아니므로 먼저 <b>_unlink(node)</b>가 4줄을 실행합니다. ①② user:2의 앞(user:4)과 뒤(tail)를 서로 잇고, ③④ user:2의 prev·next를 비웁니다. 그러면 user:2는 리스트에서 빠집니다." });
   add({ ch: 2, zoom: 2, termOut: '"Bob"', list: ["user:2", "user:5", "user:4"], hot: { list: ["user:2"] }, chips: ["list"],
     title: "확대: _link_after(head, node)로 head 바로 뒤에 붙인다",
-    text: "이어서 <b>_link_after(head, node)</b>가 4줄을 실행합니다. head 뒤에 있던 user:5를 next_node로 기억해 두고, ⑤⑥ user:2의 앞뒤를 head와 user:5로, ⑦⑧ head와 user:5가 user:2를 가리키게 합니다. 바뀐 연결은 user:2 주변뿐이라 리스트 길이와 상관없이 O(1)입니다. 이제 맨 뒤는 <b>user:4</b>입니다." });
+    text: "이어서 <b>_link_after(head, node)</b>가 4줄을 실행합니다. head 뒤에 있던 user:5를 next_node로 기억해 두고, ⑤⑥ user:2의 앞뒤를 head와 user:5로, ⑦⑧ head와 user:5가 user:2를 가리키게 합니다. 바뀐 연결은 user:2 주변뿐이라 리스트 길이와 상관없이 O(1)입니다. 함수가 끝나면 지역 변수 이름표(node, prev_node, next_node)만 사라지고 노드와 연결은 남습니다. 이제 맨 뒤는 <b>user:4</b>입니다." });
   add({ ch: 2, termAdd: ["GET user:5", null], calc: calc("user:5", 8, 6), hot: { bucket: 6, chainHit: "user:5" }, chips: ["hash"],
     title: "GET user:5 → 이번엔 가운데 키",
     text: "6번 칸에서 찾았습니다. user:5는 지금 리스트 <b>가운데</b>(user:2와 user:4 사이)에 있습니다." });
