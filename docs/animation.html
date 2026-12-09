@@ -219,6 +219,37 @@ code, .mono { font-family: var(--mono); }
 @keyframes leave { to { opacity: 0; transform: scale(.4) translateY(10px); } }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(161,61,28,.0); } 30% { box-shadow: 0 0 0 6px rgba(127,127,127,.18); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
 
+
+/* Record: 해시맵 칸에 든 값 상자 (무대 아래 가로 띠) */
+.col-term { grid-row: 1 / span 2; }
+.p-rec { grid-column: 2 / 4; grid-row: 2; padding: 10px 14px; }
+.p-rec .ph { margin-bottom: 6px; }
+.p-rec .ph b { color: var(--cmd); }
+@media (max-width: 1000px) { .col-term { grid-row: auto; } .p-rec { grid-column: 1 / -1; grid-row: auto; } }
+.recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 8px; }
+.rec { border: 1.5px solid var(--cmd); border-radius: 10px; padding: 6px 10px 8px; background: var(--paper); min-width: 0; }
+.rec.gone { border-color: var(--bad); border-style: dashed; opacity: .8; }
+.rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 4px; font-size: 13px; }
+.rh b { color: var(--cmd); } .rec.gone .rh b { color: var(--bad); }
+.rh code { font-weight: 700; }
+.rh .where { color: var(--sub); font-size: 12px; }
+.rh .st { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 700; padding: 0 8px; border-radius: 999px; color: var(--cmd); background: var(--cmd-bg); white-space: nowrap; }
+.rec.gone .st { color: var(--bad); background: var(--bad-bg); }
+.rfs { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,1.5fr); gap: 4px; }
+.rf { border-radius: 6px; padding: 2px 6px; background: var(--bg); min-width: 0; }
+.rf > span { display: block; font-family: var(--mono); color: var(--sub); font-size: 11px; }
+.rf code { font-weight: 700; font-size: 13px; white-space: nowrap; }
+.rf small { display: block; color: var(--sub); font-size: 11px; line-height: 1.35; }
+.rf.chg { background: var(--cmd-bg); box-shadow: inset 0 0 0 1.5px var(--cmd); }
+.rf.chg small { color: var(--cmd); font-weight: 700; }
+.rf .dot { color: var(--cmd); }
+.rec.gone .rf code { text-decoration: line-through; }
+.recnone { color: var(--sub); font-size: 13px; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
+.recnone b { color: var(--bad); }
+.ln.ptr { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--cmd); }
+.ln.ptr::after { content: "● lru_node"; position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-family: var(--font); font-weight: 700; color: var(--cmd); }
+.hn.rsel { outline: 2px dashed var(--cmd); outline-offset: 2px; }
+
 /* nav */
 .nav { position: sticky; bottom: 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line);
   padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
@@ -282,6 +313,10 @@ code, .mono { font-family: var(--mono); }
         <div id="heap"></div>
       </section>
     </div>
+    <section class="panel p-rec" id="prec">
+      <div class="ph"><b>Record</b><span>해시맵 칸의 값 = 키 하나의 정보 상자 · lru_node가 리스트 노드를 가리킴</span></div>
+      <div class="recs" id="recs"></div>
+    </section>
   </div>
 </div>
 
@@ -692,6 +727,86 @@ code, .mono { font-family: var(--mono); }
     if (s.hot.meter || s.hot.meterBad) m.classList.add("hot");
   }
 
+
+  // ---------- Record 패널: 이 단계에서 다루는 키의 Record ----------
+  function bucketOf(b, k) { for (const i of Object.keys(b)) if (b[i].some((kv) => kv[0] === k)) return +i; return -1; }
+  function valOf(b, k) { const i = bucketOf(b, k); return i < 0 ? null : b[i].find((kv) => kv[0] === k)[1]; }
+  function cmdOf(s) { const t = s.term[s.term.length - 1]; return t && t.c ? t : null; }
+  function focusKey(s) {
+    if (s.ch === 0 || s.ch === 6) return null;
+    if (s.calc) return s.calc.k;
+    if (s.dim) return null;
+    const t = cmdOf(s); const m = t && /^(SET|GET|DEL|EXPIRE|TTL)\s+(\S+)/.exec(t.c);
+    return m ? m[2] : null;
+  }
+  function recData(st, k) {
+    const v = valOf(st.b, k); if (v === null) return null;
+    const pos = st.list.indexOf(k);
+    return { k: k, v: v, bucket: bucketOf(st.b, k), kb: by(k), vb: by(v), exp: st.exp[k], pos: pos };
+  }
+  function recHTML(r, old, status, gone, s) {
+    const chg = (f) => old && !gone && JSON.stringify(old[f]) !== JSON.stringify(r[f]);
+    const row = (name, val, note, changed) => '<div class="rf' + (changed ? " chg" : "") + '"><span>' + name + "</span><code>" + val + "</code><small>" + note + "</small></div>";
+    const box = (h) => '<div class="rfs">' + h + "</div>";
+    const expTxt = r.exp === undefined ? "None" : fmtT(r.exp);
+    const expNote = r.exp === undefined ? "만료 없음" : (s.clock !== null && r.exp <= s.clock ? "이미 지난 시각" : "이 시각이 되면 만료");
+    let lruNote;
+    if (gone) lruNote = "노드도 리스트에서 뗌";
+    else if (s.dim || r.pos < 0) lruNote = "이 장면은 리스트를 생략";
+    else lruNote = "→ 리스트의 " + esc(r.k) + " ("  + (r.pos === 0 ? "맨 앞" : r.pos === s.list.length - 1 ? "맨 뒤" : "앞에서 " + (r.pos + 1) + "번째") + ")";
+    return '<div class="rec' + (gone ? " gone" : "") + '"><div class="rh"><b>Record</b><code>"' + esc(r.k) + '"</code><span class="where">해시맵 ' + r.bucket + "번 칸</span>" +
+      '<i class="st">' + status + "</i></div>" +
+      box(row("value", '"' + esc(r.v) + '"', "돌려줄 값", chg("v")) +
+      row("size", r.kb + r.vb, "키 " + r.kb + " + 값 " + r.vb, chg("v")) +
+      row("expire_at", expTxt, expNote, chg("exp")) +
+      row("lru_node", '<span class="dot">●</span>', lruNote, chg("pos"))) + "</div>";
+  }
+  function delWhy(s) { return s.sz && /LRU/.test(s.sz) ? "LRU로 삭제됨" : s.sz && /만료/.test(s.sz) ? "만료로 삭제됨" : s.sz && /DEL/.test(s.sz) ? "DEL로 삭제됨" : "삭제됨"; }
+  function recsOf(s, prev) {
+    const out = [], k = focusKey(s);
+    const same = prev && prev.store === s.store;
+    if (k) {
+      const r = recData(s, k), old = same ? recData(prev, k) : null, t = cmdOf(s);
+      if (r) {
+        const fresh = !same || s.term.length > prev.term.length;
+        let st = fresh && t && /^(GET|TTL|EXPIRE|DEL)/.test(t.c) ? "해시맵에서 꺼냄" : "그대로";
+        if (s.zoom === 1 || s.zoom === 2) st = "lru_node를 따라 노드로 감";
+        if (s.hot.chainNo && s.hot.chainHit !== k) st = "칸 리스트에서 찾는 중";
+        if (s.hot.chainHit === k && !s.zoom) st = "해시맵에서 꺼냄";
+        if (!old) st = "새로 만듦 → 칸에 넣음";
+        else if (old.bucket !== r.bucket) st = "Record는 그대로, 칸만 " + old.bucket + "번 → " + r.bucket + "번";
+        else if (old.exp !== r.exp) st = "expire_at을 적음";
+        else if (old.pos !== r.pos) st = "lru_node로 노드를 바로 옮김";
+        else if (s.hot.expired && s.hot.expired.indexOf(k) >= 0) st = "시각 지남 (아직 안 지움)";
+        else if (t && /^SET/.test(t.c)) st = "저장됨";
+        out.push({ r: r, old: old, st: st });
+      } else if (same && recData(prev, k)) {
+        out.push({ r: recData(prev, k), st: delWhy(s), gone: true });
+      } else {
+        const pend = t && /^SET/.test(t.c) && t.o === null;
+        out.push({ none: pend ? '<code>"' + esc(k) + '"</code> → 아직 해시맵에 없음. 칸 번호를 정했으니, 다음 단계에서 Record를 만들어 이 칸에 넣어요.'
+                              : '<code>"' + esc(k) + '"</code> → 해시맵' + (s.calc ? " " + s.calc.i + "번 칸" : "") + '에서 찾았지만 없음 → <b>Record 없음</b> → (nil)' });
+      }
+    }
+    if (same) Object.keys(prev.b).forEach((i) => prev.b[i].forEach((kv) => {
+      if (kv[0] !== k && valOf(s.b, kv[0]) === null) {
+        out.push({ r: recData(prev, kv[0]), st: delWhy(s), gone: true });
+      }
+    }));
+    return out;
+  }
+  function renderRec(s, prev) {
+    const list = recsOf(s, prev);
+    $("recs").innerHTML = list.length ? list.map((x) => x.none ? '<div class="recnone">' + x.none + "</div>" : recHTML(x.r, x.old, x.st, x.gone, s)).join("")
+      : '<div class="recnone">이 단계에서 다루는 키가 없어요. 키를 쓰는 명령이 오면 그 키의 Record가 여기 나와요.</div>';
+    const fk = list.find((x) => x.r && !x.gone);
+    document.querySelectorAll(".ln.ptr, .hn.rsel").forEach((e) => e.classList.remove("ptr", "rsel"));
+    if (fk) {
+      const ln = document.querySelector('.ln[data-k="l:' + fk.r.k + '"]'); if (ln && !ln.classList.contains("leave")) ln.classList.add("ptr");
+      const hn = document.querySelector('.hn[data-k="b:' + fk.r.k + '"]'); if (hn && !hn.classList.contains("leave")) hn.classList.add("rsel");
+    }
+  }
+
   // FLIP: 같은 키의 위치를 패널 기준으로 비교해서 움직임을 보여 준다
   function capture() {
     const m = new Map();
@@ -721,7 +836,7 @@ code, .mono { font-family: var(--mono); }
     idx = Math.max(0, Math.min(S.length - 1, i));
     const s = S[idx], p = shown === null ? null : S[shown];
     const before = reduce || p === null ? null : capture();
-    renderChapters(s); renderNarr(s); renderTerm(s); renderHash(s, p); renderList(s, p); renderHeap(s, p); renderMeter(s); renderZoom(s);
+    renderChapters(s); renderNarr(s); renderTerm(s); renderHash(s, p); renderList(s, p); renderHeap(s, p); renderMeter(s); renderRec(s, idx > 0 ? S[idx - 1] : null); renderZoom(s);
     if (before) flip(before);
     shown = idx;
     try { history.replaceState(null, "", "#step-" + (idx + 1)); } catch (e) { /* 미리보기 등에서는 무시 */ }
@@ -744,12 +859,12 @@ code, .mono { font-family: var(--mono); }
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다
   // → [다음]을 눌러도 설명 칸 높이와 무대 위치·높이가 바뀌지 않는다
   function lockLayout() {
-    const els = [document.querySelector(".narr"), document.querySelector(".p-hash"), $("plist"), $("pheap"), $("meter")];
+    const els = [document.querySelector(".narr"), document.querySelector(".p-hash"), $("prec"), $("plist"), $("pheap"), $("meter")];
     els.forEach((e) => { e.style.minHeight = ""; });
     const max = els.map(() => 0), keep = idx;
     S.forEach((s, i) => {
       idx = i;
-      renderNarr(s); renderTerm(s); renderHash(s, null); renderList(s, null); renderHeap(s, null); renderMeter(s);
+      renderNarr(s); renderTerm(s); renderHash(s, null); renderList(s, null); renderHeap(s, null); renderMeter(s); renderRec(s, i > 0 ? S[i - 1] : null);
       els.forEach((e, k) => { max[k] = Math.max(max[k], e.offsetHeight); });
     });
     els.forEach((e, k) => { e.style.minHeight = max[k] + "px"; });
