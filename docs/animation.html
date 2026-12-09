@@ -238,7 +238,7 @@ code, .mono { font-family: var(--mono); }
 .lcap { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 2px; }
 
 /* heap: 왼쪽 = 배열을 트리로 읽은 그림, 오른쪽 = 실제 배열 self._items */
-.hwrap { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.hwrap { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
 .htree { position: relative; height: 196px; flex: 1 1 150px; min-width: 150px; }
 .htree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .htree svg line { stroke: var(--faint); stroke-width: 1.5; }
@@ -250,7 +250,8 @@ code, .mono { font-family: var(--mono); }
 .hc.expired::after { display: none; }
 .hc.top { background: var(--heap-bg); }
 .hempty { height: 140px; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; }
-.harr { display: grid; gap: 4px; flex: 0 0 auto; }
+.harr { display: grid; gap: 4px; flex: 0 0 164px; align-content: start; padding-top: 44px; }  /* 폭·위치 고정: 항목 수가 바뀌어도 트리와 배열 칸이 흔들리지 않게 */
+@media (max-width: 640px) { .harr { padding-top: 0; } }
 .hal { font-family: var(--mono); font-size: 11px; color: var(--sub); }
 .ha { position: relative; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
 .ha em { font-style: normal; font-family: var(--font); font-size: 10.5px; font-weight: 700; margin-left: 5px; }
@@ -282,6 +283,7 @@ code, .mono { font-family: var(--mono); }
   font-size: 10.5px; font-family: var(--font); font-weight: 700; color: var(--bad); }
 .hn.expired::after { display: none; }
 .leave { animation: leave .5s ease-in forwards; pointer-events: none; }
+#pheap .leave { animation-duration: .4s; }
 @keyframes leave { to { opacity: 0; transform: scale(.4) translateY(10px); } }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(161,61,28,.0); } 30% { box-shadow: 0 0 0 6px rgba(127,127,127,.18); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
 
@@ -456,13 +458,16 @@ code, .mono { font-family: var(--mono); }
     // ---- push: append → _heapify_up ----
     function push(e) {
       const i = arr.length;
-      lit("append");
-      const it = { e: e, tn: tr({ x: TS[i][0], y: TS[i][1] - 18, o: 0 }), ch: tr({ x: AX(i) + 40, y: AY, o: 0 }) };
+      const it = { e: e, tn: tr({ x: TS[i][0], y: TS[i][1], o: 0 }), ch: tr({ x: HOLD[0], y: HOLD[1], o: 0 }) };
       items.push(it); arr.push(it);
-      it.tn.go(T, MOVE, { x: TS[i][0], y: TS[i][1], o: 1 }); it.ch.go(T, MOVE, { x: AX(i), y: AY, o: 1 });
+      put("hold", '<text class="hz-cap" x="452" y="26">item = 넣을 값 →</text>');
+      it.ch.go(T, 0.3, { x: HOLD[0], y: HOLD[1], o: 1 });
+      say(["push(item)", "item = " + fmtE(e)]); T += STEP;
+      lit("append"); clear("hold");
+      it.ch.go(T, MOVE, { x: AX(i), y: AY, o: 1 }); it.tn.go(T + MOVE, 0.3, { x: TS[i][0], y: TS[i][1], o: 1 });
       cellOn(i, true); setLen(arr.length); ring([i]);
-      say(["append: 배열 맨 끝 [" + i + "]에 넣음"]);
-      T += STEP;
+      say(["append: 배열 맨 끝 [" + i + "]에 넣음", "트리로 읽으면 [" + ((i - 1) >> 1) + "]의 자식 자리"]);
+      T += STEP * 1.2;
       lit("call"); setVar(0, "index = " + i); say(["_heapify_up(" + i + ") 호출"]); T += STEP;
       let idx = i;
       while (true) {
@@ -484,20 +489,26 @@ code, .mono { font-family: var(--mono); }
     }
     // ---- pop: top = [0] → last = pop() → [0] = last → _heapify_down ----
     function pop() {
-      const n = arr.length, top = arr[0];
+      const n = arr.length, orig = arr[0];
+      // top = items[0] 은 복사만 한다. [0] 칸의 값은 last로 덮어쓸 때까지 그대로 남는다 (실제 코드와 같음)
+      const top = { e: orig.e, tn: null, ch: tr({ x: AX(0), y: AY, o: 0 }) }; items.push(top);
       lit("p_top"); ring([0]);
-      top.ch.go(T, MOVE, { x: HOLD[0], y: HOLD[1], o: 1 }); top.tn.go(T, MOVE, { x: TS[0][0], y: TS[0][1] - 14, o: 0 });
-      put("hold", '<text class="hz-cap" x="452" y="26">top = 꺼낸 값 →</text>');
-      say(["top = self._items[0]", "맨 위 " + fmtE(top.e) + "를 챙김"]); T += STEP;
+      top.ch.go(T, 0.05, { x: AX(0), y: AY, o: 1 }).go(T + 0.06, MOVE, { x: HOLD[0], y: HOLD[1], o: 1 });
+      put("hold", '<text class="hz-cap" x="452" y="26">top = 챙겨 둔 값 →</text>');
+      say(["top = self._items[0]", "맨 위 값을 top에 챙김 ([0]에는 아직 그대로)"]); T += STEP;
       lit("p_last");
-      if (n === 1) { cellOn(0, false); setLen(0); clear("ring"); say(["마지막 하나였으니 배열이 빔"]); T += STEP; arr = []; return top; }
+      if (n === 1) {
+        orig.ch.go(T, 0.4, { x: AX(0), y: AY - 14, o: 0 }); orig.tn.go(T, 0.4, { x: TS[0][0], y: TS[0][1], o: 0 });
+        cellOn(0, false); setLen(0); clear("ring"); say(["last = self._items.pop()", "하나뿐이라 배열이 빔 → [0] = last는 건너뜀"]); T += STEP; arr = []; return top;
+      }
       const last = arr[n - 1];
-      last.ch.go(T, 0.5, { x: AX(n - 1), y: AY - 16, o: 1 });
+      last.ch.go(T, 0.5, { x: AX(n - 1), y: AY - 16, o: 1 }); last.tn.go(T, 0.5, { x: TS[n - 1][0] + 12, y: TS[n - 1][1] - 12, o: 1 });
       cellOn(n - 1, false); setLen(n - 1); ring([n - 1]);
       setVar(0, "last = " + fmtE(last.e));
       say(["last = self._items.pop()", "맨 끝 [" + (n - 1) + "]을 배열에서 뺌"]); T += STEP;
       lit("p_set0"); moveTo(last, 0); ring([0]);
-      say(["self._items[0] = last", "빈 맨 위 [0]에 last를 놓음"]); T += STEP;
+      orig.ch.go(T + 0.35, 0.35, { x: AX(0), y: AY, o: 0 }); orig.tn.go(T + 0.35, 0.35, { x: TS[0][0], y: TS[0][1], o: 0 });
+      say(["self._items[0] = last", "[0]의 옛 값 " + fmtE(orig.e) + "를 last로 덮어씀"]); T += STEP;
       arr = [last].concat(arr.slice(1, n - 1));
       lit("p_down"); say(["_heapify_down(0): 아래로 내려 보내기"]); T += STEP * 0.8;
       let idx = 0; const count = arr.length;
@@ -600,7 +611,7 @@ code, .mono { font-family: var(--mono); }
     });
     // 항목 (꺼낸 뒤 표시: 빨강 = 진짜 만료로 삭제, 회색 점선 = 낡은 항목이라 버림)
     items.forEach((it) => {
-      g += '<g class="hzk" style="' + anim(it.tn, pos, END) + '"><circle class="hz-c" r="22"/><text class="hz-t" y="-1" text-anchor="middle">' + it.e[0].toFixed(1) + '</text><text class="hz-k" y="12" text-anchor="middle">' + it.e[1] + "</text></g>";
+      if (it.tn) g += '<g class="hzk" style="' + anim(it.tn, pos, END) + '"><circle class="hz-c" r="22"/><text class="hz-t" y="-1" text-anchor="middle">' + it.e[0].toFixed(1) + '</text><text class="hz-k" y="12" text-anchor="middle">' + it.e[1] + "</text></g>";
       let mark = "";
       if (it.mark) { const t = tr({ o: 0 }); t.go(it.mark.t, 0.3, { o: 1 }); mark = '<rect class="hzk hz-ch ' + it.mark.c + '" style="' + anim(t, opa, END) + '" width="' + CWD + '" height="' + CHH + '" rx="6"/>'; }
       g += '<g class="hzk" style="' + anim(it.ch, pos, END) + '"><rect class="hz-ch" width="' + CWD + '" height="' + CHH + '" rx="6"/>' + mark + '<text class="hz-ct" x="' + CWD / 2 + '" y="19" text-anchor="middle">' + fmtE(it.e) + "</text></g>";
@@ -1323,20 +1334,29 @@ code, .mono { font-family: var(--mono); }
     const m = new Map();
     document.querySelectorAll("[data-k]").forEach((el) => {
       const pr = el.closest("[data-panel]").getBoundingClientRect(), r = el.getBoundingClientRect();
-      m.set(el.dataset.k, { x: r.left - pr.left, y: r.top - pr.top });
+      m.set(el.dataset.k, { x: r.left - pr.left, y: r.top - pr.top, w: r.width });
     });
     return m;
   }
   function flip(before) {
+    const heapLeaving = !!document.querySelector("#pheap .leave");
     document.querySelectorAll("[data-k]").forEach((el) => {
-      if (el.classList.contains("leave")) { el.addEventListener("animationend", () => el.remove(), { once: true }); return; }
+      if (el.classList.contains("leave")) {
+        const was = before.get(el.dataset.k);
+        if (was && el.classList.contains("ha")) {   // 배열 칸: 줄 끝으로 밀리지 않게, 있던 자리에 띄워 둔 채 사라지게
+          const pn = el.closest("[data-panel]");
+          el.style.position = "absolute"; el.style.left = (was.x - pn.clientLeft) + "px"; el.style.top = (was.y - pn.clientTop) + "px"; el.style.width = was.w + "px"; el.style.boxSizing = "border-box";
+        }
+        el.addEventListener("animationend", () => el.remove(), { once: true }); return;
+      }
+      const wait = heapLeaving && el.closest("#pheap") ? 430 : 0;   // 힙: 꺼낸 값이 먼저 사라진 뒤에 남은 값이 자리를 옮김
       const pr = el.closest("[data-panel]").getBoundingClientRect(), r = el.getBoundingClientRect();
       const now = { x: r.left - pr.left, y: r.top - pr.top }, was = before.get(el.dataset.k);
       if (!el.animate) return;
       if (was) {
         const dx = was.x - now.x, dy = was.y - now.y;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1)
-          el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "translate(0,0)" }], { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" });
+          el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "translate(0,0)" }], { duration: 560, delay: wait, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" });
       } else {
         el.animate([{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
       }
