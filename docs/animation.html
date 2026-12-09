@@ -182,7 +182,7 @@ code, .mono { font-family: var(--mono); }
 .cell.hot { border-color: var(--hash); background: var(--hash-bg); animation: ring .9s ease-out 1; }
 .cell.miss { border-color: var(--bad); background: var(--bad-bg); animation: ring .9s ease-out 1; }
 .cell.miss .chain:empty::before { content: "없음"; color: var(--bad); font-weight: 700; font-family: var(--font); }
-.chain { display: flex; gap: 20px; align-items: center; min-width: 0; overflow-x: auto; padding: 2px 0; }
+.chain { display: flex; gap: 20px; align-items: center; min-width: 0; padding: 2px 0; }
 .chain:empty::before { content: "NULL"; font-family: var(--mono); font-size: 12px; color: var(--faint); }
 .hn { position: relative; flex: none; border: 1.5px solid var(--hash); background: var(--paper); border-radius: 7px; padding: 2px 7px;
   font-family: var(--mono); font-size: 12.5px; line-height: 1.3; }
@@ -190,8 +190,11 @@ code, .mono { font-family: var(--mono); }
 .hn b { color: var(--hash); }
 .hn small { color: var(--sub); margin-left: 4px; }
 .hn em { display: block; font-style: normal; font-size: 11px; color: var(--heap); font-family: var(--font); font-weight: 700; }
-.chain.haslist { gap: 18px; }
-.chain.haslist > * + *::before { content: "↔"; position: absolute; left: -15px; top: 50%; transform: translateY(-50%); color: var(--sub); font-family: var(--font); font-weight: 400; font-size: 13px; }
+.chain.haslist { gap: 16px; }
+.cells.small .chain.haslist { gap: 13px; } .cells.small .chain.haslist > * + *::before { left: -12px; font-size: 12px; }
+.chain.long .rp { font-size: 0; padding: 0 4px; margin-left: 4px; } .chain.long .rp::after { content: "R"; font-size: 10.5px; }
+@media (max-width: 640px) { .chain { overflow-x: auto; } .chain:has(.tg) { padding-top: 16px; } .chain .rp { font-size: 0; padding: 0 4px; margin-left: 4px; } .chain .rp::after { content: "R"; font-size: 10.5px; } }
+.chain.haslist > * + *::before { content: "↔"; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); color: var(--sub); font-family: var(--font); font-weight: 400; font-size: 13px; }
 .sn { position: relative; flex: none; font-family: var(--mono); font-size: 11px; color: var(--sub); border: 1px dashed var(--faint); border-radius: 5px; padding: 1px 5px; line-height: 1.4; }
 .none { font-family: var(--mono); font-size: 12px; color: var(--faint); }
 .hleg { font-size: 12px; color: var(--sub); margin: -2px 0 6px; line-height: 1.8; }
@@ -199,7 +202,7 @@ code, .mono { font-family: var(--mono); }
 .missb { font-size: 12px; font-weight: 700; color: var(--bad); padding-right: 4px; }
 .hn.chit { box-shadow: 0 0 0 3px var(--hash-bg), 0 0 0 4.5px var(--hash); }
 .hn.cno { border-color: var(--bad); }
-.tg { font-style: normal; font-family: var(--font); font-size: 11px; font-weight: 700; margin-left: 6px; padding: 0 6px; border-radius: 999px; }
+.tg { font-style: normal; font-family: var(--font); font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; position: absolute; left: 50%; top: -15px; transform: translateX(-50%); white-space: nowrap; line-height: 1.4; }
 .tg.ok { color: var(--hash); background: var(--hash-bg); }
 .tg.no { color: var(--bad); background: var(--bad-bg); }
 
@@ -327,7 +330,7 @@ code, .mono { font-family: var(--mono); }
       <section class="panel p-hash" data-panel="hash">
         <div class="ph"><b>해시맵</b><span id="loadinfo">배열 칸마다 리스트</span></div>
         <div class="calc empty" id="calc">SET · GET 때 칸 번호 계산이 여기 나옵니다</div>
-        <div class="hleg"><span class="none">None</span> = 빈 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 칸의 리스트 · 노드 = (키, <span class="rp">Record</span>)</div>
+        <div class="hleg"><span class="none">None</span> = 빈 칸 · <span class="sn">head</span> ↔ … ↔ <span class="sn">tail</span> = 칸의 리스트 · 노드 = (키, <span class="rp">Record</span>), 줄이면 R</div>
         <div class="cells" id="cells"></div>
       </section>
     </div>
@@ -366,6 +369,52 @@ code, .mono { font-family: var(--mono); }
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
+  function zoomResizeHTML() {
+    // _resize: 새 배열(16칸)을 만들고, 옛 배열의 키를 하나씩 해시 % 16 칸으로 다시 넣는다
+    const RH = 27, Y0 = 46, OX = 16, AX = 300, BX = 520, CWD = 182, CH = 23;
+    const rowY = (i) => Y0 + (i % 8) * RH;
+    const colX = (n) => (n < 8 ? AX : BX);
+    const H = { "user:1": 3458935874, "user:2": 3458935875, "user:3": 3458935876, "user:4": 3458935877, "user:5": 3458935878, "user:6": 3458935879, "user:7": 3458935880 };
+    const order = ["user:7", "user:1", "user:2", "user:3", "user:4", "user:5", "user:6"];   // 옛 배열 0번 칸부터
+    const T0 = 1.8, DT = 0.85;
+    let g = "";
+    const cell = (x, y, idx, cls) => '<rect class="' + (cls || "z-box") + '" x="' + x + '" y="' + y + '" width="' + CWD + '" height="' + CH + '" rx="5"/><text class="z-fl" x="' + (x + 8) + '" y="' + (y + 16) + '">[' + idx + "]</text>";
+    // 옛 배열
+    g += '<g class="za-out" style="--d:' + (T0 + DT * 7 + 0.4) + 's;opacity:1"><text class="z-h" x="' + OX + '" y="30">old_buckets (8칸)</text>';
+    for (let i = 0; i < 8; i++) g += cell(OX, rowY(i), i);
+    g += "</g>";
+    g += '<text class="z-lab bad za-in" style="--d:' + (T0 + DT * 7 + 0.4) + 's" x="' + OX + '" y="30">옛 배열은 버림</text>';
+    let arrows = "";
+    // 새 배열 (16칸, 두 열: 0~7 / 8~15)
+    g += "@@ARROWS@@";
+    g += '<g class="za-in" style="--d:.6s"><text class="z-h" x="' + AX + '" y="30">self._buckets (16칸)</text><text class="z-fl" x="' + BX + '" y="30">8 ~ 15번 = 옛 번호 + 8</text>';
+    for (let n = 0; n < 16; n++) g += cell(colX(n), rowY(n), n);
+    g += "</g>";
+    // 새 칸의 None 표시: 키가 들어오면 사라짐
+    const arrive = {}; order.forEach((k, j) => { arrive[H[k] % 16] = T0 + j * DT + 0.75; });
+    for (let n = 0; n < 16; n++) g += '<g class="za-in" style="--d:.6s"><text class="z-nil' + (arrive[n] ? " za-out" : "") + '" style="--d:' + (arrive[n] || 0) + 's;font-size:11px" x="' + (colX(n) + 46) + '" y="' + (rowY(n) + 16) + '">None</text></g>';
+    // 키 칩: 옛 칸 → 새 칸, 도착하면 계산식
+    const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
+    order.forEach((k, j) => {
+      const h = H[k], o = h % 8, nn = h % 16, t = T0 + j * DT;
+      const fx = OX + 40, fy = rowY(o) + 3, tx = colX(nn) + 40, ty = rowY(nn) + 3;
+      arrows += '<path class="z-a ' + (nn === o ? "good" : "cmd") + ' za-in" style="--d:' + t + 's" d="M' + (OX + CWD) + "," + (rowY(o) + 12) + " L" + (colX(nn) - 4) + "," + (rowY(nn) + 12) + '"' + mk(nn === o ? "good" : "cmd") + "/>";
+      g += '<g class="zmv" style="--fx:' + fx + "px;--fy:" + fy + "px;--tx:" + tx + "px;--ty:" + ty + "px;--d:" + t + 's"><rect class="z-node' + (nn !== o ? " hot" : "") + '" width="66" height="18" rx="4"/><text class="z-t" x="33" y="13" text-anchor="middle" style="font-size:11.5px">' + k + "</text></g>";
+      g += '<text class="z-lab ' + (nn === o ? "good" : "cmd") + ' za-in" style="--d:' + (t + 0.75) + 's;font-size:11px" x="' + (colX(nn) + 112) + '" y="' + (rowY(nn) + 16) + '">' + "% 16 = " + nn + "</text>";
+    });
+    g = g.replace("@@ARROWS@@", '<g class="za-out" style="--d:' + (T0 + DT * 7 + 0.4) + 's">' + arrows + "</g>");
+    g += '<text class="z-lab good za-in" style="--d:' + (T0 + DT * 7 + 0.4) + 's" x="363" y="' + (Y0 + 8 * RH + 18) + '" text-anchor="middle">키 7개 ÷ 칸 16개 ≈ 0.44 · 초록 = 같은 번호 그대로, 보라 = 옛 번호 + 8로 이사 (user:7: 0번 → 8번)</text>';
+    const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
+    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 ' + (Y0 + 8 * RH + 30) + '" role="img" aria-label="해시맵 칸 확장 애니메이션">' + defs + g + "</svg></div>";
+    const L = (d, code, note) => '<div class="run" style="--d:' + d + 's">' + code + (note ? "<i>" + note + "</i>" : "") + "</div>";
+    const tree = '<div class="ztree ztop"><div class="f">_resize()  <i>put이 키 7 ÷ 칸 8 = 0.875 > 0.75 를 보고 부름</i></div>' +
+      L(0.2, "old_buckets = self._buckets", "옛 배열을 잡아 둠") +
+      L(0.6, "self._capacity *= 2 ; self._buckets = [None] * self._capacity", "칸 8 → 16, 새 배열은 전부 None") +
+      L(1.0, "self._size = 0", "다시 넣으면서 하나씩 셈") +
+      L(1.4, "for bucket in old_buckets: for entry in bucket:", "옛 배열 0번 칸부터 (None 칸은 건너뜀)") +
+      L(T0, "&nbsp;&nbsp;&nbsp;&nbsp;self._insert_new(entry.key, entry.value)", "칸 번호 = 해시값 % 16 으로 다시 계산해서 넣음") + "</div>";
+    return '<div class="zhd"><div class="zh">확대 · _resize: 칸 8개 → 16개, 모든 키를 해시 % 16으로 다시 넣기</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
+  }
   function zoomGetHTML() {
     // GET user:2: 해시맵에서 Record② → record.lru_node → move_to_front(node)에 대입되는 과정
     const W = 108, NH = 40, CW = 24, R = 46, SX = (i) => 8 + i * 152;
@@ -695,6 +744,9 @@ code, .mono { font-family: var(--mono); }
     calc: calc("user:7", 8, 0), load: "키 7 ÷ 칸 8 = 0.875 > 0.75", hot: { bucket: 0, over: true }, chips: ["hash"],
     title: "SET user:7 → 0.875 > 0.75",
     text: "user:7은 % 8 = 0번 칸에 들어갑니다. 넣고 나니 7 ÷ 8 = 0.875로 0.75를 넘었습니다." });
+  add({ ch: 5, zoom: 5, dim: true, chips: ["hash"],
+    title: "확대: 칸 8개 → 16개, 모든 키를 해시 % 16으로 다시 넣기",
+    text: "_resize가 16칸짜리 새 배열을 만들고, 옛 배열을 0번 칸부터 돌며 키마다 <b>_insert_new</b>로 다시 넣습니다. 칸 번호는 해시값을 <b>16으로</b> 나눈 나머지로 새로 계산합니다. user:1~6은 나머지가 그대로라 같은 번호 칸으로 가고, user:7은 0번에서 8번으로 갑니다. 새 번호는 항상 옛 번호이거나 옛 번호 + 8입니다." });
   add({ ch: 5, termOut: "OK", cap: 16, b: Object.assign(clone(six), { 8: [["user:7", "v"]] }), dim: true,
     calc: calc("user:7", 16, 8), load: "키 7 ÷ 칸 16 ≈ 0.44", hot: { bucket: 8 }, chips: ["hash"],
     title: "칸 16개로 2배, 모든 키를 다시 넣기",
@@ -779,7 +831,7 @@ code, .mono { font-family: var(--mono); }
       const inner = hasList
         ? '<span class="sn">head</span>' + items.map((kv) => node(kv, false)).join("") + (leaving[i] || []).map((kv) => node(kv, true)).join("") + '<span class="sn">tail</span>'
         : '<span class="none">None</span>';
-      h += '<div class="cell' + st + '"><span class="ix">[' + i + ']</span><div class="chain' + (hasList ? " haslist" : "") + '">' + inner + "</div>" +
+      h += '<div class="cell' + st + '"><span class="ix">[' + i + ']</span><div class="chain' + (hasList ? " haslist" : "") + (items.length >= 3 ? " long" : "") + '">' + inner + "</div>" +
         (s.hot.miss === i ? '<span class="missb">없음</span>' : "") + "</div>";
     }
     const cells = $("cells"); cells.className = "cells" + (s.cap > 8 ? " small" : ""); cells.innerHTML = h;
@@ -930,7 +982,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : s.zoom === 4 ? zoomGetHTML() : zoomHTML(s.zoom);
+    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : s.zoom === 4 ? zoomGetHTML() : s.zoom === 5 ? zoomResizeHTML() : zoomHTML(s.zoom);
   }
 
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다
