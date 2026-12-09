@@ -98,7 +98,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `_insert_new`, `_find_node`, `remove`
 
-**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-37) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
+**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
 
 ![충돌과 체이닝](images/collision.svg)
 
@@ -120,7 +120,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `put`, `_resize`
 
-**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-44) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
+**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-43) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
 
 ![버킷 2배 확장](images/hash_resize.svg)
 
@@ -188,7 +188,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 | EXPIRE를 다시 걸어 시각이 다름 | 버림 (새 항목이 따로 있음) |
 | DEL로 Record가 없음 | 버림 |
 
-▶ [애니메이션: 낡은 항목을 꺼내서 버리는 장면](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-35) (EXPIRE를 다시 걸어 남은 (10.0, user:4)를 10.5초에 꺼냈는데 Record가 없어서 버림)
+▶ [애니메이션: 낡은 항목을 버리는 장면](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-35) (EXPIRE를 다시 걸어 남은 (10.0, user:4)를 10.5초에 꺼냈는데 Record가 없어서 버림)
 
 ### Q. 메모리 초과 시 eviction 흐름을 단계별로? (used_memory 산정/갱신, LRU 제거, evicted_keys 증가)
 

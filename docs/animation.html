@@ -541,39 +541,6 @@ code, .mono { font-family: var(--mono); }
       }
       return top;
     }
-    // ---- Store._remove_expired_keys ----
-    function cleanup() {
-      put("snow", text(452, 176, "now = " + C.now.toFixed(1) + "초", "hz-v"));
-      if (!C.cont) { lit("s_now"); T += STEP * 0.8; }
-      let round = 0;
-      while (true) {
-        lit("s_while");
-        if (!arr.length) { sayS(["힙이 비었음 → 반복 끝"]); T += STEP; break; }
-        ring([0]);
-        const t0 = arr[0].e[0];
-        if (!(t0 <= C.now)) {
-          sayS(["peek()[0] = " + t0.toFixed(1) + " ≤ " + C.now.toFixed(1) + " → 아니요", "맨 위가 안 지났으니 나머지도 안 지남 → 멈춤"], "hz-m s good"); T += STEP * 1.6; clear("ring"); break;
-        }
-        sayS(["peek()[0] = " + t0.toFixed(1) + " ≤ " + C.now.toFixed(1) + " → 예, 꺼냄"]); T += STEP;
-        lit("s_pop"); clear("smsg");
-        const top = pop();
-        clear("msg"); clear("v0"); clear("v1"); clear("v2");
-        const key = top.e[1], rec = C.rec[key];
-        lit("s_get");
-        sayS(['record = self._data.get("' + key + '")', rec === undefined ? "→ None (해시맵에 이 키가 없음)" : "→ Record, expire_at = " + rec.toFixed(1)]); T += STEP;
-        lit("s_if");
-        if (rec !== undefined && rec === top.e[0]) {
-          sayS([rec.toFixed(1) + " == " + fv(top.e) + " → 진짜 만료", '_delete("' + key + '") → 키를 지움'], "hz-m s bad");
-          lit("s_del"); top.mark = { t: T, c: "del" }; top.ch.go(T + 1.4, 0.6, { x: HOLD[0], y: HOLD[1] + 6, o: 0 });
-        } else {
-          sayS(["record가 None → 조건이 거짓", "키는 건드리지 않고, 꺼낸 항목만 버림"], "hz-m s good");
-          top.mark = { t: T, c: "stale" }; top.ch.go(T + 1.4, 0.6, { x: HOLD[0], y: HOLD[1] + 6, o: 0 });
-        }
-        T += STEP * 1.6; clear("hold");
-        if (C.rounds && ++round >= C.rounds) { sayS(["다음 바퀴는 다음 장면에서"]); T += STEP; break; }
-      }
-    }
-
     // ---- 시나리오 실행 ----
     if (C.build) {
       setLen(arr.length);
@@ -607,7 +574,6 @@ code, .mono { font-family: var(--mono); }
     }
     if (C.push) { push(C.push); if (C.staleRing) put("stale", '<circle class="hz-ring stale" cx="' + TS[3][0] + '" cy="' + TS[3][1] + '" r="26"/><rect class="hz-ring stale" x="' + (AX(3) - 3) + '" y="' + (AY - 3) + '" width="' + (CWD + 6) + '" height="' + (CHH + 6) + '" rx="8"/>'); }
     if (C.pop) { pop(); clear("ring"); clear("v0"); clear("v1"); clear("v2"); }
-    if (C.now !== undefined) cleanup();
     if (C.end) { say(C.end, "hz-m good"); T += STEP * 1.5; }
     const END = T + 0.5;
 
@@ -649,36 +615,6 @@ code, .mono { font-family: var(--mono); }
   }
   const I4 = 4;   // 들여쓰기
   const sp = (n) => "&nbsp;".repeat(n);
-  const CODE_PUSH = [
-    { f: "MinHeap.push(self, item)", n: "items = self._items" },
-    { id: "append", c: sp(2) + "items.append(item)", n: "맨 끝 칸에 넣음" },
-    { id: "call", c: sp(2) + "self._heapify_up(len(items) - 1)", n: "index = 맨 끝 번호" },
-    { f: "_heapify_up(self, index)" },
-    { id: "while", c: sp(2) + "while index > 0:" },
-    { id: "parent", c: sp(I4) + "parent = (index - 1) // 2", n: "부모 칸 번호" },
-    { id: "if", c: sp(I4) + "if items[index] &lt; items[parent]:" },
-    { id: "swap", c: sp(I4 + 2) + "self._swap(index, parent); index = parent" },
-    { id: "break", c: sp(I4) + "else: break" }];
-  const CODE_POP = [
-    { f: "MinHeap.pop(self)", n: "items = self._items" },
-    { id: "p_top", c: sp(2) + "top = items[0]" },
-    { id: "p_last", c: sp(2) + "last = items.pop()" },
-    { id: "p_set0", c: sp(2) + "if items: items[0] = last" },
-    { id: "p_down", c: sp(I4) + "self._heapify_down(0)" },
-    { f: "_heapify_down(self, index)", n: "count = len(items)" },
-    { id: "d_lr", c: sp(2) + "left = 2*index + 1; right = 2*index + 2; smallest = index" },
-    { id: "d_l", c: sp(2) + "if left &lt; count and items[left] &lt; items[smallest]:<br>" + sp(I4) + "smallest = left" },
-    { id: "d_r", c: sp(2) + "if right &lt; count and items[right] &lt; items[smallest]:<br>" + sp(I4) + "smallest = right" },
-    { id: "d_brk", c: sp(2) + "if smallest == index: break" },
-    { id: "d_swap", c: sp(2) + "self._swap(index, smallest); index = smallest" }];
-  const CODE_CLEAN = [
-    { f: "Store._remove_expired_keys(self)", n: "heap = self._ttl_heap" },
-    { id: "s_now", c: sp(2) + "now = self._clock()" },
-    { id: "s_while", c: sp(2) + "while heap.size() &gt; 0 and heap.peek()[0] &lt;= now:" },
-    { id: "s_pop", c: sp(I4) + "expire_at, key = heap.pop()" },
-    { id: "s_get", c: sp(I4) + "record = self._data.get(key)" },
-    { id: "s_if", c: sp(I4) + "if record is not None and record.expire_at == expire_at:" },
-    { id: "s_del", c: sp(I4 + 2) + "self._delete(key)" }];
   const H3 = [[3.1, "user:2"], [10.0, "user:4"], [20.2, "user:5"]];
   const HZ = {
     c1: { title: "힙의 원리 ① · 모양과 규칙 (설명용 숫자)", plain: true, slots: 6, init: [[10, ""], [20, ""], [15, ""], [40, ""], [30, ""]], build: true,
@@ -709,9 +645,7 @@ code, .mono { font-family: var(--mono); }
         { id: "d_l", c: sp(2) + "⑤ 나와 두 자식 중 가장 작은 칸을 고른다", n: "왼쪽 자식부터 비교" },
         { id: "d_r", c: sp(I4) + "오른쪽 자식도 비교", n: "더 작은 자식을 올려야 다른 자식보다도 작음" },
         { id: "d_swap", c: sp(2) + "⑥ 자식이 더 작으면 그 자식과 바꾸고 ④로", n: "한 층 아래로" },
-        { id: "d_brk", c: sp(2) + "⑦ 내가 가장 작거나 자식이 없으면 끝" }]] },
-    stale: { title: "확대 · 10.5초 TTL user:5 → 먼저 정리: 낡은 항목 (10.0, user:4)를 꺼내서 버림", init: [[10.0, "user:4"], [20.2, "user:5"]],
-      now: 10.5, rec: {}, code: [CODE_CLEAN, CODE_POP] } };
+        { id: "d_brk", c: sp(2) + "⑦ 내가 가장 작거나 자식이 없으면 끝" }]] } };
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
   function zoomResizeHTML() {
@@ -1074,12 +1008,9 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 3, termAdd: ["TTL user:2", "(integer) -2"], hot: { miss: 3 }, chips: ["hash"],
     title: "TTL user:2 → -2",
     text: "키가 없으면 -2, 키는 있는데 만료 시간이 없으면 -1. 만료된 키는 처음부터 없던 키처럼 처리됩니다." });
-  add({ ch: 3, clock: 10.5, zoom: 11, termAdd: ["TTL user:5", null], hot: {}, chips: ["heap", "hash"],
-    title: "확대: 10.5초, 낡은 항목을 꺼내서 버린다",
-    text: "TTL user:5도 먼저 정리합니다. 맨 위 (10.0, user:4)가 10.5초보다 이르니 꺼내는데, 해시맵에 user:4가 없습니다(None). 조건이 거짓이라 <b>아무 키도 지우지 않고 꺼낸 항목만 버립니다</b>. SET으로 덮어써서 expire_at이 None이 된 키, EXPIRE를 다시 걸어 시각이 달라진 키도 같은 비교로 걸러집니다." });
-  add({ ch: 3, termOut: "(integer) 9", heap: [[20.2, "user:5"]], hot: { heap: [0], bucket: 6 }, chips: ["heap", "hash"],
-    title: "TTL user:5 → 9",
-    text: "남은 시간 = Record의 expire_at 20.2 − 지금 10.5 = 9.7초 → 9. Record와 비교하지 않았다면, user:4를 그사이 다시 SET해 둔 경우 낡은 항목 때문에 <b>살아 있는 키가 지워졌을 것</b>입니다. 그래서 힙은 순서만 알려 주고, 만료의 정답은 Record가 정합니다." });
+  add({ ch: 3, clock: 10.5, termAdd: ["TTL user:5", "(integer) 9"], heap: [[20.2, "user:5"]], hot: { heap: [0], bucket: 6 }, chips: ["heap", "hash"],
+    title: "10.5초 TTL user:5 → 9, 낡은 항목은 꺼내서 버린다",
+    text: "TTL도 먼저 정리합니다. 맨 위 (10.0, user:4)가 10.5초보다 이르니 꺼내는데, 해시맵에 user:4가 없습니다. Record와 맞지 않으니 <b>아무 키도 지우지 않고 그 항목만 버립니다</b>. 이 비교가 없으면, user:4를 다시 SET해 둔 경우 살아 있는 키가 지워집니다. 그래서 힙은 순서만 알려 주고, 만료의 정답은 Record가 정합니다. 남은 시간은 20.2 − 10.5 = 9.7초 → 9." });
   const mainFinal = clone(cur);
   add({ ch: 4, termReset: true, termAdd: ['SET user:1 "Alice"', "OK"], cap: 8, b: { 2: [["user:1", "Alice"]] }, list: ["user:1"], heap: [], exp: {},
     used: 11, max: 0, ev: 0, clock: null, calc: calc("user:1", 8, 2), sz: SZ("user:1", "Alice"), hot: { bucket: 2, chainNew: "user:1" }, chips: ["hash"],
@@ -1359,8 +1290,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 7: () => heapZoomHTML("c1"), 12: () => heapZoomHTML("c2"), 13: () => heapZoomHTML("c3"),
-      11: () => heapZoomHTML("stale") };
+    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 7: () => heapZoomHTML("c1"), 12: () => heapZoomHTML("c2"), 13: () => heapZoomHTML("c3") };
     zb.hidden = false; zb.innerHTML = Z[s.zoom] ? Z[s.zoom]() : zoomHTML(s.zoom);
   }
 
