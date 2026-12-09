@@ -394,7 +394,7 @@ code, .mono { font-family: var(--mono); }
     // ② record.lru_node → 리스트의 user:2 노드
     const tx = SX(3) + W / 2;
     g += A("M" + (RX + 114) + "," + (RY + 102) + " C" + (tx - 60) + "," + (RY + 102) + " " + tx + "," + (RY + 50) + " " + tx + "," + (R + NH + 4), "cmd", "in", 1.6);
-    g += '<text class="z-lab cmd za-in" style="--d:1.6s" x="' + (RX + 300) + '" y="' + (RY + 126) + '">record.lru_node = SET 때 넣어 둔 user:2 노드</text>';
+    g += '<text class="z-lab cmd za-in" style="--d:1.6s" x="' + (RX + 300) + '" y="' + (RY + 126) + '">move_to_front(node=record.lru_node)</text>';
     // ③ move_to_front(node): node = record.lru_node
     g += vtag("node", tx, R - 12, 2.8);
     const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
@@ -402,8 +402,8 @@ code, .mono { font-family: var(--mono); }
     const L = (d, code, note, cls) => '<div class="' + (cls || "run") + '" style="--d:' + d + 's">' + code + "<i>" + note + "</i></div>";
     const tree = '<div class="ztree ztop"><div class="f">GET user:2  <i>node에 값이 들어가는 순서</i></div>' +
       L(0.3, '① record = self._get_alive_record("user:2")', '"user:2" → 해시 % 8 = 3번 칸 → 키 비교 → Record②를 record에 대입') +
-      L(1.6, "② self._lru.move_to_front(record.lru_node)", "Record②의 lru_node 칸에 든 값 = user:2 노드 (SET 때 넣어 둔 것)") +
-      L(2.8, "③ def move_to_front(self, node):", "부르는 순간 node = record.lru_node 대입 → node는 user:2 노드") +
+      L(1.6, "② self._lru.move_to_front(node=record.lru_node)", "node 자리에 Record②의 lru_node(= SET 때 넣어 둔 user:2 노드)를 넣어 부름") +
+      L(2.8, "③ def move_to_front(self, node):", "함수 안의 지역 변수 node = user:2 노드 (함수가 끝나면 이름만 사라지고 노드는 그대로)") +
       L(3.6, "&nbsp;&nbsp;&nbsp;→ self._unlink(node), self._link_after(self.head, node)", "다음 두 그림에서 이 node를 옮김") + "</div>";
     return '<div class="zhd"><div class="zh">확대 · GET user:2: node에 user:2 노드가 들어가는 과정</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
   }
@@ -615,7 +615,7 @@ code, .mono { font-family: var(--mono); }
     text: "해시 함수로 3번 칸에 바로 가서 Record를 꺼냈습니다. 이 Record의 <b>lru_node에 user:2 노드가 들어 있어서</b>(아래 Record 표), 리스트를 앞에서부터 찾지 않고 그 노드를 바로 옮길 수 있습니다. user:2는 지금 <b>맨 뒤</b>에 있습니다." });
   add({ ch: 2, zoom: 4, hot: { bucket: 3, chainHit: "user:2" }, chips: ["hash", "list"],
     title: "확대: node에 user:2 노드가 들어가는 과정",
-    text: "① 해시맵 3번 칸에서 Record②를 꺼내 record에 대입합니다. ② Record②의 lru_node 칸에는 SET 때 넣어 둔 user:2 노드가 들어 있어서, 그 값을 move_to_front에 넘깁니다. ③ 함수가 시작되면서 <b>node = record.lru_node</b>가 대입되어 함수 안의 node가 user:2 노드가 됩니다. 리스트는 앞에서부터 찾지 않습니다." });
+    text: "① 해시맵 3번 칸에서 Record②를 꺼내 record에 대입합니다. ② <b>move_to_front(node=record.lru_node)</b>: node 자리에 Record②의 lru_node(SET 때 넣어 둔 user:2 노드)를 넣어 부릅니다. ③ 그래서 함수 안의 지역 변수 node가 user:2 노드를 가리킵니다. 리스트는 앞에서부터 찾지 않습니다." });
   add({ ch: 2, zoom: 1, hot: { list: ["user:2"] }, chips: ["list"],
     title: "확대: move_to_front → _unlink(node)로 user:2를 떼어낸다",
     text: "Record의 lru_node로 받은 user:2 노드를 move_to_front에 넘깁니다. 맨 앞이 아니므로 먼저 <b>_unlink(node)</b>가 4줄을 실행합니다. ①② user:2의 앞(user:4)과 뒤(tail)를 서로 잇고, ③④ user:2의 prev·next를 비웁니다. 그러면 user:2는 리스트에서 빠집니다." });
