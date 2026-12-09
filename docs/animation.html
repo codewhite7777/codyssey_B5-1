@@ -366,6 +366,43 @@ code, .mono { font-family: var(--mono); }
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
+  function zoomSetHTML() {
+    // SET user:1: insert_front가 만든 노드를 돌려받아 Record의 lru_node 칸에 넣는 순간
+    const W = 108, NH = 40, CW = 24, R = 46, HX = 200, NX = 360, TX = 520, DY = 150;
+    const mk = (c) => ' marker-end="url(#zm-' + (c || "n") + ')"';
+    const A = (d, c, anim, t) => '<path class="z-a ' + (c || "") + (anim ? " za-" + anim : "") + '" style="--d:' + (t || 0) + 's" d="' + d + '"' + mk(c) + "/>";
+    const dot = (cx, cy) => '<circle class="z-ptr" cx="' + cx + '" cy="' + cy + '" r="3.5"/>', nil = (cx, cy) => '<text class="z-nil" x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">∅</text>';
+    const box = (label, sent, p, n) => '<rect class="' + (sent ? "z-sent" : "z-node hot") + '" width="' + W + '" height="' + NH + '" rx="7"/>' +
+      '<line class="z-div" x1="' + CW + '" y1="0" x2="' + CW + '" y2="' + NH + '"/><line class="z-div" x1="' + (W - CW) + '" y1="0" x2="' + (W - CW) + '" y2="' + NH + '"/>' + p + n +
+      '<text class="' + (sent ? "z-s" : "z-t") + '" x="' + W / 2 + '" y="25" text-anchor="middle" style="font-size:12px">' + label + "</text>";
+    const vtag = (name, cx, y, t) => { const w = name.length * 7.4 + 14; return '<g class="za-in" style="--d:' + t + 's"><rect class="zvar" x="' + (cx - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="17" rx="8"/><text class="zvt" x="' + cx + '" y="' + (y + 1) + '" text-anchor="middle">' + name + "</text></g>"; };
+    let g = "";
+    // 처음: head ⇄ tail (빈 리스트)
+    g += A("M" + (HX + W - CW / 2) + "," + (R + 14) + " L" + (TX - 2) + "," + (R + 14), "", "out", 1.0) + A("M" + (TX + CW / 2) + "," + (R + 27) + " L" + (HX + W + 2) + "," + (R + 27), "", "out", 1.0);
+    // 끼운 뒤: head ⇄ 노드 ⇄ tail
+    g += A("M" + (HX + W - CW / 2) + "," + (R + 14) + " L" + (NX - 2) + "," + (R + 14), "good", "in", 1.7) + A("M" + (NX + CW / 2) + "," + (R + 27) + " L" + (HX + W + 2) + "," + (R + 27), "good", "in", 1.7) +
+         A("M" + (NX + W - CW / 2) + "," + (R + 14) + " L" + (TX - 2) + "," + (R + 14), "good", "in", 1.7) + A("M" + (TX + CW / 2) + "," + (R + 27) + " L" + (NX + W + 2) + "," + (R + 27), "good", "in", 1.7);
+    g += '<g style="transform:translate(' + HX + "px," + R + 'px)">' + box("head", true, nil(CW / 2, 27), dot(W - CW / 2, 14)) + "</g>";
+    g += '<g style="transform:translate(' + TX + "px," + R + 'px)">' + box("tail", true, dot(CW / 2, 27), nil(W - CW / 2, 14)) + "</g>";
+    // 새 노드: 아래에서 만들어져 head 뒤로 올라감, 돌려받으면 이름이 node
+    const cells = '<g class="za-out" style="--d:1.7s">' + nil(CW / 2, 27) + nil(W - CW / 2, 14) + '</g><g class="za-in" style="--d:1.7s">' + dot(CW / 2, 27) + dot(W - CW / 2, 14) + "</g>";
+    g += '<g class="za-in" style="--d:.3s"><g class="zmv" style="--fx:' + NX + "px;--fy:" + DY + "px;--tx:" + NX + "px;--ty:" + R + 'px;--d:.9s">' + box('"user:1"', false, "", "") + cells + vtag("node", W / 2, -12, 2.0) + "</g></g>";
+    // Record ①: 돌려받은 node를 lru_node 칸에 넣음
+    const RX = 8, RY = 128;
+    g += '<g class="za-in" style="--d:2.6s"><rect class="z-rec" x="' + RX + '" y="' + RY + '" width="250" height="118" rx="10"/>' +
+      '<text class="z-h" x="' + (RX + 14) + '" y="' + (RY + 22) + '">Record ① (해시맵 2번 칸)</text>' +
+      [["value", '"Alice"'], ["size", "11"], ["expire_at", "None"]].map((f, i) => '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 44 + i * 20) + '">' + f[0] + '</text><text class="z-t" x="' + (RX + 100) + '" y="' + (RY + 44 + i * 20) + '">' + f[1] + "</text>").join("") +
+      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 104) + '">lru_node</text><circle class="z-ptr" cx="' + (RX + 106) + '" cy="' + (RY + 100) + '" r="4" style="fill:var(--cmd)"/></g>';
+    g += A("M" + (RX + 112) + "," + (RY + 100) + " C" + (NX - 40) + "," + (RY + 100) + " " + (NX + W / 2) + "," + (RY + 40) + " " + (NX + W / 2) + "," + (R + NH + 4), "cmd", "in", 3.4);
+    g += '<text class="z-lab cmd za-in" style="--d:3.4s" x="' + (NX - 10) + '" y="' + (RY + 92) + '" text-anchor="start">lru_node = 방금 만든 바로 그 노드 (복사 아님)</text>';
+    const defs = '<defs>' + ["n", "bad", "good", "cmd"].map((c) => '<marker id="zm-' + c + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk ' + (c === "n" ? "" : c) + '" d="M0,0 L10,5 L0,10 z"/></marker>').join("") + "</defs>";
+    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 256" role="img" aria-label="SET 때 노드를 Record에 넣는 애니메이션">' + defs + g + "</svg></div>";
+    const L = (d, code, note) => '<div class="run" style="--d:' + d + 's">' + code + "<i>" + note + "</i></div>";
+    const tree = '<div class="ztree ztop"><div class="f">SET user:1 "Alice"  <i>새 키라서 else 쪽 두 줄이 실행됨</i></div>' +
+      L(0.2, '① node = self._lru.insert_front("user:1")', "새 노드를 만들어 head 뒤에 끼우고, 그 노드를 돌려받아 node라고 부름") +
+      L(2.6, '② self._data.put("user:1", Record("Alice", node, 11))', "그 node를 Record의 lru_node 칸에 넣어 해시맵에 저장") + "</div>";
+    return '<div class="zhd"><div class="zh">확대 · SET이 만든 노드를 Record의 lru_node에 넣는 순간</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
+  }
   function zoomHTML(ph) {
     // 노드 = [prev | data | next] 세 칸. 화살표는 prev/next 칸의 점에서 출발한다. None은 ∅.
     // ph 1 = _unlink(node), ph 2 = _link_after(head, node). 오른쪽 코드 줄과 같은 시각에 화살표가 바뀐다.
@@ -491,6 +528,9 @@ code, .mono { font-family: var(--mono); }
     hot: { bucket: 2, list: ["user:1"], meter: true }, chips: ["hash", "list", "mem"],
     title: "② 2번 칸에 저장 → ③ 리스트 맨 앞 → ④ 크기 더하기",
     text: "2번 칸은 비어 있었으니(None) <b>리스트를 새로 만들어 배열 원소로 넣고</b>, 그 리스트에 (user:1, Record) 노드를 붙입니다. 값 \"Alice\"는 이 Record 안에 들어 있습니다(아래 Record 표). 그리고 LRU 리스트 맨 앞(최근)에도 노드를 붙입니다. 크기는 키 \"user:1\" 6바이트(u·s·e·r·:·1) + 값 \"Alice\" 5바이트 = <b>11바이트</b>입니다. 따옴표는 세지 않습니다." });
+  add({ ch: 1, zoom: 3, hot: { list: ["user:1"] }, chips: ["list", "hash"],
+    title: "확대: SET이 만든 노드를 Record의 lru_node에 넣는다",
+    text: "insert_front가 노드를 만들어 head 뒤에 끼우고, <b>그 노드를 돌려줍니다</b>. Store는 돌려받은 node를 Record의 lru_node 칸에 넣어 해시맵에 저장합니다. 복사가 아니라 <b>같은 노드</b>를 가리키므로, 나중에 GET이 Record를 꺼내면 이 노드로 바로 갈 수 있습니다." });
   add({ ch: 1, termAdd: ['SET user:2 "Bob"', "OK"], b: { 2: [["user:1", "Alice"]], 3: [["user:2", "Bob"]] }, list: ["user:2", "user:1"], used: 20, sz: SZ("user:2", "Bob"),
     calc: calc("user:2", 8, 3), hot: { bucket: 3, list: ["user:2"], meter: true }, chips: ["hash", "list", "mem"],
     title: "SET user:2 → 3번 칸, 리스트 맨 앞",
@@ -844,7 +884,7 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    zb.hidden = false; zb.innerHTML = zoomHTML(s.zoom);
+    zb.hidden = false; zb.innerHTML = s.zoom === 3 ? zoomSetHTML() : zoomHTML(s.zoom);
   }
 
   // 화면 고정: 모든 단계를 미리 한 번씩 그려 보고, 설명 칸과 패널마다 가장 큰 높이로 맞춘다

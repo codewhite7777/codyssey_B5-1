@@ -108,11 +108,11 @@ Redis는 데이터를 디스크가 아니라 **메모리**에 둡니다. 그런�
 
 | 과제 요구 | 구현 위치 | 확인 |
 |---|---|---|
-| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) |
+| 이중 연결 리스트: `prev`, `next`, `data` 노드 + 메서드 6개, 모두 O(1) | [`doubly_linked_list.py`](mini_redis/doubly_linked_list.py) `Node`, `DoublyLinkedList` | `TestDoublyLinkedList`, [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-16) |
 | 해시맵: 메서드 6개, 해시 함수 직접 설계 | [`hash_map.py`](mini_redis/hash_map.py) `hash_string`, `HashMap` | `TestHashMap`, [애니메이션 1. 저장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-3) |
-| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-28) (한 칸에 노드 3개) |
-| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-35) (8칸 → 16칸) |
-| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-20) |
+| 체이닝 (권장: 이중 연결 리스트 재사용) | 각 버킷 칸 = `DoublyLinkedList` | `test_collision_chaining`, [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) (한 칸에 노드 3개) |
+| 로드 팩터 0.75 초과 시 2배 | `HashMap.put` → `_resize` | `test_resize_when_load_factor_over_075`, [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36) (8칸 → 16칸) |
+| 최소 힙: 메서드 4개 + `_heapify_up/down`, `(expire_at, key)` | [`min_heap.py`](mini_redis/min_heap.py) `MinHeap` | `test_pop_in_order`, [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-21) |
 | String 명령어 6개, Redis 스타일 출력 | [`store.py`](mini_redis/store.py) + [`cli.py`](mini_redis/cli.py) `execute` | [2단계](#2단계-string-명령어--해시맵) `01_string` |
 | 키 기반 명령 전에 만료 확인 | `MiniRedis._get_alive_record` | [4단계](#4단계-ttl-만료) |
 | SET 덮어쓰기 → TTL 초기화 | `MiniRedis.set` (`expire_at = None`) | [4단계](#4단계-ttl-만료), `test_set_overwrite_clears_ttl` |
@@ -175,7 +175,7 @@ mini-redis> exit
 
 ### 2단계. String 명령어 + 해시맵
 
-SET, GET, DEL, EXISTS, DBSIZE, KEYS가 규칙대로 출력되는지 봅니다. · 평가: [항목 1 String](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 2 해시 함수](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-28) · [칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-35)
+SET, GET, DEL, EXISTS, DBSIZE, KEYS가 규칙대로 출력되는지 봅니다. · 평가: [항목 1 String](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 2 해시 함수](docs/evaluation.md#q-직접-설계한-해시-함수는-어떤-입력을-받아-어떤-과정으로-인덱스를-만드나) · ▶ [충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) · [칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36)
 
 ![해시 테이블 조립도](docs/images/hashtable_anatomy.svg)
 
@@ -331,7 +331,7 @@ mini-redis> KEYS
 
 ### 3단계. LRU 자동 제거 + 메모리 정보
 
-**과제 결과 예시**를 그대로 치고, 이어서 GET이 제거 순서를 바꾸는지, 너무 큰 값은 거부하는지 봅니다. · 평가: [항목 1 LRU, INFO](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 3 eviction 흐름](docs/evaluation.md#q-메모리-초과-시-eviction-흐름을-단계별로-used_memory-산정갱신-lru-제거-evicted_keys-증가) · [항목 3 GET 흐름](docs/evaluation.md#q-get-명령어-전체-흐름을-순서대로-ttl-확인--삭제-여부--값-반환--lru-갱신-조건) · ▶ [LRU 제거](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-6)
+**과제 결과 예시**를 그대로 치고, 이어서 GET이 제거 순서를 바꾸는지, 너무 큰 값은 거부하는지 봅니다. · 평가: [항목 1 LRU, INFO](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 3 eviction 흐름](docs/evaluation.md#q-메모리-초과-시-eviction-흐름을-단계별로-used_memory-산정갱신-lru-제거-evicted_keys-증가) · [항목 3 GET 흐름](docs/evaluation.md#q-get-명령어-전체-흐름을-순서대로-ttl-확인--삭제-여부--값-반환--lru-갱신-조건) · ▶ [LRU 제거](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-7)
 
 | 3-2 | 3-7 | 3-9 | 3-11 |
 |---|---|---|---|
@@ -584,7 +584,7 @@ evicted_keys:2
 
 ### 4단계. TTL 만료
 
--1 / -2 / 덮어쓰기 / 즉시 삭제 규칙과, 실제 3초 뒤 만료를 봅니다. · 평가: [항목 1 TTL](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 3 힙](docs/evaluation.md#q-ttl-관리에-힙을-사용한-이유는) · ▶ [TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-20)
+-1 / -2 / 덮어쓰기 / 즉시 삭제 규칙과, 실제 3초 뒤 만료를 봅니다. · 평가: [항목 1 TTL](docs/evaluation.md#항목-1-결과물이-요구사항대로-동작하는가) · [항목 3 힙](docs/evaluation.md#q-ttl-관리에-힙을-사용한-이유는) · ▶ [TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-21)
 
 ![언제 지워지나](docs/images/expire_timeline.svg)
 
