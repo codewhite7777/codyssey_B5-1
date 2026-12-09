@@ -710,53 +710,8 @@ code, .mono { font-family: var(--mono); }
         { id: "d_r", c: sp(I4) + "오른쪽 자식도 비교", n: "더 작은 자식을 올려야 다른 자식보다도 작음" },
         { id: "d_swap", c: sp(2) + "⑥ 자식이 더 작으면 그 자식과 바꾸고 ④로", n: "한 층 아래로" },
         { id: "d_brk", c: sp(2) + "⑦ 내가 가장 작거나 자식이 없으면 끝" }]] },
-    up: { title: "확대 · EXPIRE user:4 2 → push: 맨 끝에 넣고 부모와 비교하며 올라가기 (_heapify_up)", init: H3, push: [2.3, "user:4"], staleRing: true,
-      end: ["맨 끝 (10.0, user:4)는 Record의 2.3과 달라서", "이제 낡은 항목 (지우지 않고 그대로 둠)"], code: [CODE_PUSH] },
-    pop1: { title: "확대 · GET user:2 → 먼저 _remove_expired_keys, 첫 바퀴 (pop → _heapify_down)", init: [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]],
-      now: 3.5, rec: { "user:4": 2.3 }, rounds: 1, code: [CODE_CLEAN, CODE_POP] },
-    pop2: { title: "확대 · 둘째 바퀴 (user:2), 그리고 멈춤", init: [[3.1, "user:2"], [10.0, "user:4"], [20.2, "user:5"]],
-      now: 3.5, rec: { "user:2": 3.1 }, cont: true, code: [CODE_CLEAN, CODE_POP] },
     stale: { title: "확대 · 10.5초 TTL user:5 → 먼저 정리: 낡은 항목 (10.0, user:4)를 꺼내서 버림", init: [[10.0, "user:4"], [20.2, "user:5"]],
       now: 10.5, rec: {}, code: [CODE_CLEAN, CODE_POP] } };
-
-  // ---------- 확대 그림: EXPIRE가 만료 시각을 Record와 힙 두 곳에 적는 순간 ----------
-  function zoomExpireHTML() {
-    const RX = 16, RY = 40, AXS = 470, AYS = 150;
-    let g = "";
-    // Record (해시맵 5번 칸의 user:4)
-    g += '<rect class="z-rec" x="' + RX + '" y="' + RY + '" width="270" height="132" rx="10"/>' +
-      '<text class="z-h" x="' + (RX + 14) + '" y="' + (RY + 22) + '">record = 5번 칸 user:4의 Record</text>' +
-      [["value", '"Dan"'], ["size", "9"]].map((f, i) => '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 46 + i * 20) + '">' + f[0] + '</text><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 46 + i * 20) + '">' + f[1] + "</text>").join("") +
-      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 86) + '">expire_at</text>' +
-      '<text class="z-t za-out" style="--d:1.6s" x="' + (RX + 110) + '" y="' + (RY + 86) + '">None</text>' +
-      '<g class="za-in" style="--d:1.6s"><rect class="hz-ring" x="' + (RX + 102) + '" y="' + (RY + 71) + '" width="56" height="22" rx="5"/><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 86) + '" style="fill:var(--cmd)">10.0</text></g>' +
-      '<text class="z-s" x="' + (RX + 14) + '" y="' + (RY + 106) + '">lru_node</text><text class="z-t" x="' + (RX + 110) + '" y="' + (RY + 106) + '">Node("user:4")</text>';
-    g += '<text class="z-lab cmd za-in" style="--d:1.6s" x="' + RX + '" y="' + (RY + 156) + '">Record.expire_at = 진짜 만료 시각</text>' +
-      '<text class="z-s za-in" style="--d:1.6s" x="' + RX + '" y="' + (RY + 176) + '">→ TTL 명령이 읽음 (남은 시간 = expire_at − 지금)</text>';
-    // 힙 배열과 트리
-    g += '<text class="z-h" x="' + AXS + '" y="' + (AYS - 26) + '" style="fill:var(--heap)">self._ttl_heap._items (힙 배열)</text>' +
-      '<rect class="hz-cellb" x="' + AXS + '" y="' + AYS + '" width="104" height="30" rx="6"/><text class="hz-ix" x="' + (AXS + 52) + '" y="' + (AYS - 6) + '" text-anchor="middle">[0]</text>' +
-      '<text class="z-nil za-out" style="--d:3.4s" x="' + (AXS + 52) + '" y="' + (AYS + 20) + '" text-anchor="middle">비어 있음</text>';
-    // 같은 값으로 튜플을 만들어 힙 [0]으로
-    g += '<g class="za-in" style="--d:2.6s"><g class="zmv" style="--fx:' + (RX + 170) + "px;--fy:" + (RY + 71) + "px;--tx:" + AXS + "px;--ty:" + AYS + 'px;--d:3.0s"><rect class="hz-ch" width="104" height="30" rx="6"/><text class="hz-ct" x="52" y="20" text-anchor="middle">(10.0, user:4)</text></g></g>';
-    g += '<path class="z-a cmd za-in" style="--d:2.6s" d="M' + (RX + 166) + "," + (RY + 82) + " C" + (RX + 300) + "," + (RY + 82) + " " + (AXS - 60) + "," + (AYS + 15) + " " + (AXS - 6) + "," + (AYS + 15) + '" marker-end="url(#zm-cmd)"/>';
-    g += '<text class="z-lab cmd za-in" style="--d:2.6s" x="' + (RX + 290) + '" y="' + (RY + 124) + '">같은 값으로 튜플</text><text class="z-lab cmd za-in" style="--d:2.6s" x="' + (RX + 290) + '" y="' + (RY + 142) + '">(expire_at, key)</text>';
-    g += '<g class="za-in" style="--d:4.0s"><circle class="hz-c" cx="' + (AXS + 52) + '" cy="' + (AYS - 74) + '" r="22"/><text class="hz-t" x="' + (AXS + 52) + '" y="' + (AYS - 75) + '" text-anchor="middle">10.0</text><text class="hz-k" x="' + (AXS + 52) + '" y="' + (AYS - 62) + '" text-anchor="middle">user:4</text>' +
-      '<text class="hz-ix" x="' + (AXS + 82) + '" y="' + (AYS - 70) + '">트리로 읽으면 [0] = 맨 위</text></g>';
-    g += '<text class="z-lab za-in" style="--d:4.0s;fill:var(--heap)" x="' + AXS + '" y="' + (AYS + 56) + '">힙 = 누가 먼저 만료되나 (순서)</text>' +
-      '<text class="z-s za-in" style="--d:4.0s" x="' + AXS + '" y="' + (AYS + 76) + '">→ 명령이 올 때 정리하면서 읽음</text>';
-    g += '<text class="z-s" x="' + RX + '" y="18">지금 = self._clock() = time.time(). 실제로는 1970년부터 센 초(17억이 넘는 수)인데, 여기서는 0초부터 셉니다.</text>';
-    const defs = '<defs><marker id="zm-cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="z-mk cmd" d="M0,0 L10,5 L0,10 z"/></marker></defs>';
-    const svg = '<div class="zsc"><svg class="zsv" viewBox="0 0 726 262" role="img" aria-label="EXPIRE가 Record와 힙에 적는 과정">' + defs + g + "</svg></div>";
-    const L = (d, code, note) => '<div class="run" style="--d:' + d + 's">' + code + "<i>" + note + "</i></div>";
-    const tree = '<div class="ztree ztop"><div class="f">expire(self, key, seconds)  <i>EXPIRE user:4 10 → key = "user:4", seconds = 10</i></div>' +
-      L(0.3, '① record = self._get_alive_record(key)', '"user:4" → 해시 % 8 = 5번 칸 → Record (없으면 0을 돌려주고 끝)') +
-      L(1.6, "② record.expire_at = self._clock() + seconds", "지금 0.0 + 10 = 10.0 → Record에 적음") +
-      L(2.6, "③ self._ttl_heap.push((record.expire_at, key))", "방금 적은 값으로 (10.0, \"user:4\") 튜플을 만들어 힙에 넣음") +
-      L(4.0, "④ return 1", "터미널에 (integer) 1") + "</div>";
-    return '<div class="zhd"><div class="zh">확대 · EXPIRE user:4 10: 만료 시각을 Record와 힙 두 곳에 적기</div><div class="zbtns"><button class="zpa" type="button">일시 멈춤</button><button class="zre" type="button">다시 보기</button></div></div>' + svg + tree;
-  }
-
 
   // ---------- 확대 그림: GET user:2 때 LRU 노드를 옮기는 과정 ----------
   function zoomResizeHTML() {
@@ -1078,9 +1033,6 @@ code, .mono { font-family: var(--mono); }
     hot: { heap: [0], bucket: 5 }, chips: ["hash", "heap"],
     title: "EXPIRE user:4 10 → 만료 시각을 두 곳에 적는다",
     text: "만료 시각 = 지금 0.0초 + 10초 = 10.0초. 같은 값을 <b>Record의 expire_at</b>과 <b>힙</b> 두 곳에 적습니다. 지금 시각은 실제로는 time.time()(1970년부터 센 초, 17억이 넘는 수)인데, 보기 쉽게 0초부터 셉니다." });
-  add({ ch: 3, zoom: 6, hot: { heap: [0] }, chips: ["hash", "heap"],
-    title: "확대: Record에는 진짜 만료 시각, 힙에는 순서",
-    text: "<b>Record.expire_at</b>은 이 키의 진짜 만료 시각이라 <b>TTL 명령</b>이 읽습니다. <b>힙</b>에는 같은 값으로 만든 (만료 시각, 키) 튜플을 넣어 두고, 명령이 올 때 <b>정리</b>하면서 누가 가장 먼저 만료되는지 봅니다. 힙이 없으면 만료된 키를 찾으려고 매번 모든 키를 봐야 합니다." });
   add({ ch: 3, clock: 0.1, termAdd: ["EXPIRE user:2 3", "(integer) 1"], heap: [[3.1, "user:2"], [10.0, "user:4"]], exp: { "user:4": 10.0, "user:2": 3.1 },
     hot: { heap: [0], bucket: 3 }, chips: ["hash", "heap"],
     title: "EXPIRE user:2 3 → 더 빠른 3.1초가 힙 맨 위 [0]으로",
@@ -1101,30 +1053,21 @@ code, .mono { font-family: var(--mono); }
   add({ ch: 3, clock: 0.3, termAdd: ["EXPIRE user:4 2", null], heap: H3.concat([[2.3, "user:4"]]), exp: { "user:4": 2.3, "user:2": 3.1, "user:5": 20.2 },
     hot: { heap: [3], bucket: 5 }, chips: ["hash", "heap"],
     title: "EXPIRE user:4 2 → 같은 키에 EXPIRE를 다시",
-    text: "Record의 expire_at은 10.0에서 <b>2.3</b>으로 바뀝니다. 힙에는 (2.3, user:4)를 <b>새로</b> 넣고, 옛 항목 (10.0, user:4)는 그대로 둡니다. 힙 가운데에 있는 항목을 찾으려면 배열을 다 뒤져야(O(n)) 하기 때문입니다. 새 항목은 맨 끝 [3]에서 시작합니다. 방금 본 넣기 원리가 실제 값으로 그대로 일어납니다." });
-  add({ ch: 3, zoom: 8, hot: {}, chips: ["heap"],
-    title: "확대: 맨 끝에서 부모와 비교하며 올라가기 (_heapify_up)",
-    text: "[3]의 부모는 (3 − 1) // 2 = [1]. 2.3 < 10.0 이라 바꾸고, 이번엔 [1]의 부모 [0]과 비교합니다. 2.3 < 3.1 이라 한 번 더 바꿔서 맨 위에 닿습니다. 트리 높이만큼만 바꾸면 되니 O(log n)입니다." });
+    text: "Record의 expire_at은 10.0에서 <b>2.3</b>으로 바뀝니다. 힙에는 (2.3, user:4)를 <b>새로</b> 넣고, 옛 항목 (10.0, user:4)는 그대로 둡니다. 힙 가운데에 있는 항목을 찾으려면 배열을 다 뒤져야(O(n)) 하기 때문입니다. 새 항목은 맨 끝 [3]에서 시작해서, 앞에서 본 넣기 원리대로 부모와 비교하며 올라갑니다." });
   const H4 = [[2.3, "user:4"], [3.1, "user:2"], [20.2, "user:5"], [10.0, "user:4"]];
   add({ ch: 3, termOut: "(integer) 1", heap: H4, hot: { heap: [0], heapStale: [3] }, chips: ["heap"],
     title: "결과: 맨 위는 2.3초, 맨 끝은 낡은 항목",
-    text: "힙 배열은 [(2.3, user:4), (3.1, user:2), (20.2, user:5), (10.0, user:4)]입니다. 맨 끝 (10.0, user:4)는 Record의 expire_at(2.3)과 시각이 달라서 <b>낡은 항목</b>입니다. 지금 지우지 않고, 나중에 꺼낼 때 Record와 비교해서 버립니다." });
+    text: "2.3은 부모 [1]의 10.0보다 작아서 바꾸고, 다시 [0]의 3.1보다 작아서 바꿔 맨 위에 왔습니다. 힙 배열은 [(2.3, user:4), (3.1, user:2), (20.2, user:5), (10.0, user:4)]입니다. 맨 끝 (10.0, user:4)는 Record의 expire_at(2.3)과 시각이 달라서 <b>낡은 항목</b>입니다. 지금 지우지 않고, 나중에 꺼낼 때 Record와 비교해서 버립니다." });
   add({ ch: 3, clock: 0.4, termAdd: ["TTL user:2", "(integer) 2"], hot: { bucket: 3 }, chips: ["hash"],
     title: "TTL user:2 → 2 (Record만 읽는다)",
     text: "남은 시간 = Record의 expire_at 3.1 − 지금 0.4 = 2.7초, 소수점을 버려서 2. TTL은 힙을 보지 않고 Record만 읽습니다. 과제 예시에서 EXPIRE 3 직후 TTL이 2인 이유와 같습니다." });
   add({ ch: 3, clock: 3.5, hot: { expired: ["user:4", "user:2"], heapExp: [0, 1] }, chips: [],
     title: "3.5초: 만료 시각이 지났는데 아무 일도 없다",
     text: "user:4(2.3초)와 user:2(3.1초)의 만료 시각이 지났지만, <b>명령이 오기 전에는 아무 일도 일어나지 않습니다</b>. 정리는 명령이 올 때 맨 먼저 합니다. 키를 다루는 명령(SET · GET · DEL · EXISTS · EXPIRE · TTL)은 _get_alive_record 안에서, DBSIZE · KEYS · INFO memory는 직접 _remove_expired_keys를 부릅니다." });
-  add({ ch: 3, zoom: 9, termAdd: ["GET user:2", null], hot: {}, chips: ["heap", "hash"],
-    title: "확대: GET user:2 → 먼저 정리, 첫 바퀴",
-    text: "맨 위 (2.3, user:4)가 지금 3.5초보다 이르니 <b>pop</b>합니다. pop은 [0]을 꺼내고, 맨 끝을 [0]으로 옮긴 뒤 두 자식 중 작은 쪽과 비교하며 내려 보냅니다(_heapify_down). 꺼낸 2.3이 Record의 expire_at과 같으니 진짜 만료라서 user:4를 지웁니다." });
-  add({ ch: 3, zoom: 10, hot: {}, chips: ["heap", "hash"],
-    title: "확대: 둘째 바퀴(user:2), 그리고 멈춤",
-    text: "다음 맨 위 (3.1, user:2)도 3.5초보다 이르니 같은 방법으로 꺼내고, Record와 같으니 user:2를 지웁니다. 그다음 맨 위 10.0은 3.5보다 늦습니다. 맨 위가 가장 빠른 시각이니 나머지도 전부 안 지났고, 여기서 멈춥니다." });
-  add({ ch: 3, b: { 6: [["user:5", "Eve"]] }, list: ["user:5"], heap: [[10.0, "user:4"], [20.2, "user:5"]], exp: { "user:5": 20.2 }, used: 9,
+  add({ ch: 3, termAdd: ["GET user:2", null], b: { 6: [["user:5", "Eve"]] }, list: ["user:5"], heap: [[10.0, "user:4"], [20.2, "user:5"]], exp: { "user:5": 20.2 }, used: 9,
     sz: '만료 삭제 "user:4" −9, "user:2" −9 = <b>−18</b>', hot: { heap: [0], heapStale: [0], meter: true }, chips: ["heap", "hash", "list", "mem"],
-    title: "정리 끝: user:4와 user:2를 지웠다",
-    text: "두 키를 해시맵, LRU 리스트, used_memory에서 지웠습니다(27 → 9). 힙 맨 위에는 낡은 항목 (10.0, user:4)가 남았지만, 10초가 되기 전에는 꺼내지 않습니다. 만료로 지운 키는 evicted_keys에 세지 않습니다(LRU로 지운 수만 셈)." });
+    title: "GET user:2 → 먼저 정리: 힙 맨 위부터 꺼내서 지운다",
+    text: "명령이 오면 맨 먼저 힙 맨 위를 봅니다. (2.3, user:4)가 지금 3.5초보다 이르니 꺼내고, Record의 만료 시각과 같으니 user:4를 지웁니다. 다음 맨 위 (3.1, user:2)도 같은 방법으로 지웁니다. 그다음 맨 위 10.0은 3.5보다 늦으니 <b>나머지도 전부 안 지난 것</b>이라 멈춥니다. 남은 (10.0, user:4)는 낡은 항목이고, 만료로 지운 키는 evicted_keys에 세지 않습니다." });
   add({ ch: 3, termOut: "(nil)", calc: calc("user:2", 8, 3), hot: { miss: 3 }, chips: ["hash"],
     title: "이제 GET 본래 일 → 3번 칸에 없음 → (nil)",
     text: "정리가 끝난 뒤에야 해시 함수로 3번 칸을 찾습니다. 비어 있으니 (nil)이고, 값을 돌려주지 않았으니 LRU 순서도 그대로입니다." });
@@ -1416,8 +1359,8 @@ code, .mono { font-family: var(--mono); }
     if (!s.zoom) { zb.hidden = true; zb.innerHTML = ""; return; }
     const hp = document.querySelector(".p-hash");
     zb.style.left = hp.offsetLeft + "px"; zb.style.top = hp.offsetTop + "px";
-    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 6: zoomExpireHTML, 7: () => heapZoomHTML("c1"), 12: () => heapZoomHTML("c2"), 13: () => heapZoomHTML("c3"), 8: () => heapZoomHTML("up"),
-      9: () => heapZoomHTML("pop1"), 10: () => heapZoomHTML("pop2"), 11: () => heapZoomHTML("stale") };
+    const Z = { 3: zoomSetHTML, 4: zoomGetHTML, 5: zoomResizeHTML, 7: () => heapZoomHTML("c1"), 12: () => heapZoomHTML("c2"), 13: () => heapZoomHTML("c3"),
+      11: () => heapZoomHTML("stale") };
     zb.hidden = false; zb.innerHTML = Z[s.zoom] ? Z[s.zoom]() : zoomHTML(s.zoom);
   }
 
