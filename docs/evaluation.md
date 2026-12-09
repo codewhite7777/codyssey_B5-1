@@ -54,7 +54,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`doubly_linked_list.py`](../mini_redis/doubly_linked_list.py) `Node`, `_link_after`, `_unlink`
 
-**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (떼기 4줄 + 붙이기 4줄이 실행되는 과정) · 테스트 `TestDoublyLinkedList`
+**직접 확인**: [애니메이션 노드 옮기기 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (GET 전후: 끊는 연결 3개, 새 연결 3개, 나머지는 그대로) · 테스트 `TestDoublyLinkedList`
 
 ![이중 연결 리스트](images/doubly_linked_list.svg)
 
@@ -98,7 +98,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `_insert_new`, `_find_node`, `remove`
 
-**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-29) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
+**직접 확인**: [애니메이션 4. 충돌](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-27) (user:1, user:9, user:14가 2번 칸 한 리스트에) · 테스트 `test_collision_chaining`
 
 ![충돌과 체이닝](images/collision.svg)
 
@@ -120,7 +120,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`hash_map.py`](../mini_redis/hash_map.py) `put`, `_resize`
 
-**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-36) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
+**직접 확인**: [애니메이션 5. 칸 확장](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-34) (키 6개: 8칸 → 7번째: 16칸, user:7이 0번 → 8번) · 테스트 `test_resize_when_load_factor_over_075`
 
 ![버킷 2배 확장](images/hash_resize.svg)
 
@@ -142,7 +142,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`store.py`](../mini_redis/store.py) `Record`, `MiniRedis.__init__`
 
-**직접 확인**: 따라 치기 [3단계](../README.md#3단계-lru-자동-제거--메모리-정보) 3-8, 3-9 (GET한 user:2 대신 user:3이 지워짐) · [애니메이션 확대 그림](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-15) (Record가 노드 주소를 들고 있음)
+**직접 확인**: 따라 치기 [3단계](../README.md#3단계-lru-자동-제거--메모리-정보) 3-8, 3-9 (GET한 user:2 대신 user:3이 지워짐) · [애니메이션 14단계](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-14) (Record 표의 lru_node가 노드를 들고 있음)
 
 ![LRU 구조](images/lru_structure.svg)
 
@@ -172,7 +172,7 @@ README의 [구조 설계](../README.md#구조) 그림으로 전체를 먼저 보
 
 **보여줄 곳**: [`min_heap.py`](../mini_redis/min_heap.py), [`store.py`](../mini_redis/store.py) `_remove_expired_keys`
 
-**직접 확인**: [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-22) (나중에 넣은 3.1초가 10.0초보다 위로 올라감) · 테스트 `test_pop_in_order`
+**직접 확인**: [애니메이션 3. TTL 만료](https://codewhite7777.github.io/codyssey_B5-1/docs/animation.html#step-20) (나중에 넣은 3.1초가 10.0초보다 위로 올라감) · 테스트 `test_pop_in_order`
 
 ![최소 힙](images/min_heap.svg)
 
